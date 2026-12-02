@@ -334,6 +334,20 @@ class DashboardPage extends StatelessWidget {
             ],
           ),
         ),
+        const SizedBox(height: 16),
+        Card(
+          elevation: 0,
+          child: ListTile(
+            leading: const Icon(Icons.qr_code_scanner, size: 30),
+            title: const Text('Сканировать QR-код'),
+            subtitle: const Text('Быстро открыть карточку картриджа'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const CartridgeScannerPage()),
+            ),
+          ),
+        ),
         const SizedBox(height: 24),
         const Text(
           'Рабочие разделы',
