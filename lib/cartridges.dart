@@ -198,9 +198,23 @@ class CartridgeDatabase {
         'destination': destination,
         'note': note,
       });
+      final updatedCartridge = <String, Object?>{
+        'status': type == 'Отправка на заправку'
+            ? 'На заправке'
+            : type == 'Получение из заправки'
+                ? 'Готов к выдаче'
+                : type == 'Повторный приём'
+                    ? 'Принят'
+                    : 'Выдан',
+      };
+      if (type == 'Повторный приём') {
+        updatedCartridge['sender_name'] = personName;
+        updatedCartridge['department'] = department;
+        updatedCartridge['received_at'] = now;
+      }
       await txn.update(
         'cartridges',
-        {'status': type == 'Отправка на заправку' ? 'На заправке' : type == 'Получение из заправки' ? 'Готов к выдаче' : 'Выдан'},
+        updatedCartridge,
         where: 'id = ?',
         whereArgs: [cartridgeId],
       );
@@ -853,6 +867,12 @@ class _CartridgeDetailsPageState extends State<CartridgeDetailsPage> {
               onPressed: () => _movement('Получение из заправки'),
               icon: const Icon(Icons.inventory_2_outlined),
               label: const Text('Получить из заправки'),
+            )
+          else if (status == 'Выдан')
+            FilledButton.icon(
+              onPressed: () => _movement('Повторный приём'),
+              icon: const Icon(Icons.replay_circle_filled_outlined),
+              label: const Text('Принять на заправку повторно'),
             ),
           const SizedBox(height: 20),
           const _SectionTitle('История движения'),
@@ -887,6 +907,7 @@ class _CartridgeMovementPageState extends State<CartridgeMovementPage> {
 
   bool get isReturn => widget.type == 'Выдача';
   bool get isRefillReceipt => widget.type == 'Получение из заправки';
+  bool get isReintake => widget.type == 'Повторный приём';
   DateTime movementDate = DateTime.now();
 
   @override
@@ -931,9 +952,17 @@ class _CartridgeMovementPageState extends State<CartridgeMovementPage> {
             Text(widget.type, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
             const SizedBox(height: 14),
              _DateField(value: movementDate, onChanged: (v) => setState(() => movementDate = v)),
-            if (isReturn || isRefillReceipt) ...[
-              _field(person, isRefillReceipt ? 'ФИО принимающего' : 'ФИО получателя'),
+            if (isReturn || isRefillReceipt || isReintake) ...[
+              _field(
+                person,
+                isRefillReceipt
+                    ? 'ФИО принимающего'
+                    : isReintake
+                        ? 'ФИО сдающего'
+                        : 'ФИО получателя',
+              ),
               if (isReturn) _field(department, 'Отделение получателя'),
+              if (isReintake) _field(department, 'Отделение'),
             ] else ...[
               _field(destination, 'Куда отправлен картридж'),
             ],
@@ -942,7 +971,17 @@ class _CartridgeMovementPageState extends State<CartridgeMovementPage> {
             FilledButton.icon(
               onPressed: saving ? null : _save,
               icon: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.save),
-              label: Text(saving ? 'Сохранение...' : isReturn ? 'Оформить выдачу' : isRefillReceipt ? 'Подтвердить получение' : 'Сохранить'),
+              label: Text(
+              saving
+                  ? 'Сохранение...'
+                  : isReturn
+                      ? 'Оформить выдачу'
+                      : isRefillReceipt
+                          ? 'Подтвердить получение'
+                          : isReintake
+                              ? 'Принять картридж'
+                              : 'Сохранить',
+            ),
             ),
           ],
         ),
