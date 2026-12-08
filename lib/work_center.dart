@@ -4,7 +4,8 @@ import 'package:sqflite/sqflite.dart';
 import 'cartridges.dart';
 
 class WorkCenterPage extends StatefulWidget {
-  const WorkCenterPage({super.key});
+  final String? initialEquipment;
+  const WorkCenterPage({super.key, this.initialEquipment});
   @override
   State<WorkCenterPage> createState() => _WorkCenterPageState();
 }
@@ -16,17 +17,21 @@ class _WorkCenterPageState extends State<WorkCenterPage> with SingleTickerProvid
   List<Map<String, Object?>> history = [];
   List<Map<String, Object?>> trash = [];
   bool loading = true;
+  String search = '';
+  final searchController = TextEditingController();
   Future<Database> get db => CartridgeDatabase.instance.database;
 
   @override
   void initState() {
     super.initState();
     _tabs = TabController(length: 4, vsync: this)..addListener(() { if (mounted) setState(() {}); });
+    search = widget.initialEquipment ?? '';
+    searchController.text = search;
     _load();
   }
 
   @override
-  void dispose() { _tabs.dispose(); super.dispose(); }
+  void dispose() { _tabs.dispose(); searchController.dispose(); super.dispose(); }
 
   Future<void> _prepare(Database d) async {
     await d.execute('''CREATE TABLE IF NOT EXISTS it_work_log (
@@ -199,18 +204,29 @@ class _WorkCenterPageState extends State<WorkCenterPage> with SingleTickerProvid
   }
 
   Widget _empty(String text) => Center(child: Padding(padding: const EdgeInsets.all(28), child: Text(text, textAlign: TextAlign.center)));
-  Widget _workList() => works.isEmpty ? _empty('Записей пока нет. Нажмите «Добавить работу».') : ListView.builder(
-    padding: const EdgeInsets.all(12), itemCount: works.length, itemBuilder: (c, i) {
-      final w = works[i];
+  bool _matches(Map<String, Object?> item, List<String> keys) {
+    final q = search.trim().toLowerCase();
+    if (q.isEmpty) return true;
+    return keys.any((key) => (item[key] ?? '').toString().toLowerCase().contains(q));
+  }
+
+  Widget _workList() {
+    final filtered = works.where((w) => _matches(w, ['title','equipment','location','description','result','executor'])).toList();
+    return filtered.isEmpty ? _empty(search.isEmpty ? 'Записей пока нет. Нажмите «Добавить работу».' : 'По запросу ничего не найдено.') : ListView.builder(
+    padding: const EdgeInsets.all(12), itemCount: filtered.length, itemBuilder: (c, i) {
+      final w = filtered[i];
       return Card(elevation: 0, child: ListTile(leading: const CircleAvatar(child: Icon(Icons.build_circle_outlined)),
         title: Text(w['title'].toString()), subtitle: Text([w['equipment'],w['location'],_date(w['created_at']),if ((w['result'] ?? '').toString().isNotEmpty) 'Результат: ${w['result']}'].where((v) => v != null && v.toString().isNotEmpty).join(' • ')),
         onTap: () => _addWork(w), trailing: PopupMenuButton<String>(onSelected: (v) { if (v == 'edit') _addWork(w); if (v == 'trash') _trashItem(w,'work'); },
           itemBuilder: (_) => const [PopupMenuItem(value:'edit',child:Text('Изменить')),PopupMenuItem(value:'trash',child:Text('В корзину'))])));
     });
+  }
 
-  Widget _maintenanceList() => maintenance.isEmpty ? _empty('Обслуживание ещё не запланировано.') : ListView.builder(
-    padding: const EdgeInsets.all(12), itemCount: maintenance.length, itemBuilder: (c, i) {
-      final m = maintenance[i];
+  Widget _maintenanceList() {
+    final filtered = maintenance.where((m) => _matches(m, ['equipment','inventory_number','location','maintenance_type','note','status'])).toList();
+    return filtered.isEmpty ? _empty(search.isEmpty ? 'Обслуживание ещё не запланировано.' : 'По запросу ничего не найдено.') : ListView.builder(
+    padding: const EdgeInsets.all(12), itemCount: filtered.length, itemBuilder: (c, i) {
+      final m = filtered[i];
       final date = DateTime.tryParse(m['due_date'].toString()) ?? DateTime.now();
       final overdue = m['status'] != 'Выполнено' && date.isBefore(DateTime.now());
       return Card(elevation: 0, child: ListTile(leading: CircleAvatar(child: Icon(overdue ? Icons.warning_amber : Icons.event_available, color: overdue ? Colors.deepOrange : null)),
@@ -218,6 +234,7 @@ class _WorkCenterPageState extends State<WorkCenterPage> with SingleTickerProvid
         onTap: () => _addMaintenance(m), trailing: PopupMenuButton<String>(onSelected: (v) { if (v == 'edit') _addMaintenance(m); if (v == 'trash') _trashItem(m,'maintenance'); },
           itemBuilder: (_) => const [PopupMenuItem(value:'edit',child:Text('Изменить')),PopupMenuItem(value:'trash',child:Text('В корзину'))])));
     });
+  }
 
   Widget _historyList() => history.isEmpty ? _empty('История изменений появится после добавления записей в этом разделе.') : ListView.builder(
     padding: const EdgeInsets.all(12), itemCount: history.length, itemBuilder: (c, i) {
@@ -246,6 +263,13 @@ class _WorkCenterPageState extends State<WorkCenterPage> with SingleTickerProvid
         : null,
       body: loading ? const Center(child: CircularProgressIndicator()) : Column(children: [
         if (overdue > 0) MaterialBanner(content: Text('Просрочено обслуживаний: $overdue'), leading: const Icon(Icons.warning_amber, color: Colors.deepOrange), actions: [TextButton(onPressed: () => _tabs.animateTo(1), child: const Text('Открыть'))]),
+        if (_tabs.index < 2) Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+          child: TextField(controller: searchController, decoration: const InputDecoration(
+            prefixIcon: Icon(Icons.search), hintText: 'Поиск по оборудованию, кабинету, работе…',
+            border: OutlineInputBorder(), isDense: true),
+            onChanged: (value) => setState(() => search = value)),
+        ),
         Expanded(child: TabBarView(controller: _tabs, children: [_workList(),_maintenanceList(),_historyList(),_trashList()])),
       ]),
     );
