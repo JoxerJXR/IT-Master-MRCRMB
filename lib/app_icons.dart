@@ -52,8 +52,8 @@ class AppIcon extends StatelessWidget {
   }
 
   static IconData _themedIcon(IconData base, String theme) {
-    final is = <IconData>[base];
-    bool has(Iterable<IconData> values) => values.any((v) => is.contains(v));
+    final baseIcons = <IconData>[base];
+    bool has(Iterable<IconData> values) => values.any((v) => baseIcons.contains(v));
 
     if (has([Icons.home, Icons.home_outlined, Icons.home_rounded])) {
       return switch (theme) {
@@ -311,7 +311,7 @@ class AppIcon extends StatelessWidget {
     if (has([Icons.analytics_outlined, Icons.bar_chart_rounded, Icons.table_view])) {
       return switch (theme) {
         'anime' => Icons.auto_graph,
-        'cyberpunk' => Icons.monitoring,
+        'cyberpunk' => Icons.show_chart,
         'it' => Icons.query_stats,
         'steampunk' => Icons.bar_chart,
         'disney' => Icons.insert_chart,
