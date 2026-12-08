@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'app_icons.dart';
 import 'rj45_diagram.dart';
 
 class KnowledgeBasePage extends StatefulWidget {
@@ -28,7 +29,7 @@ class _KnowledgeBasePageState extends State<KnowledgeBasePage>{
   @override Widget build(BuildContext context){
     final list=entries.where((e)=>[e['group']!,e['title']!,e['body']!].join(' ').toLowerCase().contains(query.toLowerCase())).toList();
     return Scaffold(body:ListView(padding:const EdgeInsets.all(16),children:[
-      TextField(decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Поиск по моделям, кодам и темам',border:OutlineInputBorder()),onChanged:(v)=>setState(()=>query=v)),
+      TextField(decoration:const InputDecoration(prefixIcon:AppIcon(Icons.search),hintText:'Поиск по моделям, кодам и темам',border:OutlineInputBorder()),onChanged:(v)=>setState(()=>query=v)),
       const SizedBox(height:12),
       const Card(child:Padding(padding:EdgeInsets.all(12),child:Text('Справочник можно расширять. Для точной расшифровки всегда сверяйте полный код и текст сообщения с руководством именно вашей модификации устройства.'))),
       const SizedBox(height: 10),

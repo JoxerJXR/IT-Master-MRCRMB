@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'app_icons.dart';
 import 'package:intl/intl.dart';
 import 'package:sqflite/sqflite.dart';
 import 'cartridges.dart';
@@ -112,14 +113,14 @@ class _RevisionPageState extends State<RevisionPage> {
       (e['department'] as String).toLowerCase().contains(search.toLowerCase())).toList();
     return Scaffold(
       appBar: AppBar(title: const Text('Ревизия имущества')),
-      floatingActionButton: FloatingActionButton.extended(onPressed: _addEmployee, icon: const Icon(Icons.person_add), label: const Text('Сотрудник')),
+      floatingActionButton: FloatingActionButton.extended(onPressed: _addEmployee, icon: const AppIcon(Icons.person_add), label: const Text('Сотрудник')),
       body: loading ? const Center(child: CircularProgressIndicator()) : Column(children: [
-        Padding(padding: const EdgeInsets.all(12), child: TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Поиск сотрудника или отделения', border: OutlineInputBorder()), onChanged: (v) => setState(() => search = v))),
+        Padding(padding: const EdgeInsets.all(12), child: TextField(decoration: const InputDecoration(prefixIcon: AppIcon(Icons.search), hintText: 'Поиск сотрудника или отделения', border: OutlineInputBorder()), onChanged: (v) => setState(() => search = v))),
         Expanded(child: list.isEmpty ? const Center(child: Text('Сотрудников пока нет. Добавьте первого сотрудника.')) :
           ListView.builder(padding: const EdgeInsets.fromLTRB(12, 0, 12, 90), itemCount: list.length, itemBuilder: (c, i) {
             final e = list[i];
             return FutureBuilder<int>(future: _count(e['id'] as int), builder: (c, snap) => Card(child: ListTile(
-              leading: const CircleAvatar(child: Icon(Icons.person)),
+              leading: const CircleAvatar(child: AppIcon(Icons.person)),
               title: Text(e['full_name'] as String, style: const TextStyle(fontWeight: FontWeight.w600)),
               subtitle: Text('${e['department']} ${e['position']} • Имущества: ${snap.data ?? 0}'),
               trailing: PopupMenuButton<String>(onSelected: (v) { if (v == 'archive') _archive(e); },
@@ -240,7 +241,7 @@ class _RevisionEmployeePageState extends State<RevisionEmployeePage> {
       height: MediaQuery.of(c).size.height * .65,
       child: ListView(padding: const EdgeInsets.all(16), children: [
         Text('История: ${asset['title']}', style: Theme.of(c).textTheme.titleLarge),
-        ...rows.map((r) => ListTile(leading: const Icon(Icons.swap_horiz), title: Text(r['action'] as String),
+        ...rows.map((r) => ListTile(leading: const AppIcon(Icons.swap_horiz), title: Text(r['action'] as String),
           subtitle: Text('${_date(r['date'] as String)}\nОт: ${r['from_name'] ?? 'Склад'} → Кому: ${r['to_name'] ?? 'Склад'}${(r['note'] as String).isNotEmpty ? '\n${r['note']}' : ''}'), isThreeLine: true)),
       ]),
     )));
@@ -250,15 +251,15 @@ class _RevisionEmployeePageState extends State<RevisionEmployeePage> {
   Widget build(BuildContext context) {
     final name = widget.employee['full_name'] as String;
     return Scaffold(appBar: AppBar(title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis)),
-      floatingActionButton: FloatingActionButton.extended(onPressed: _addAsset, icon: const Icon(Icons.add_box), label: const Text('Добавить имущество')),
+      floatingActionButton: FloatingActionButton.extended(onPressed: _addAsset, icon: const AppIcon(Icons.add_box), label: const Text('Добавить имущество')),
       body: loading ? const Center(child: CircularProgressIndicator()) : Column(children: [
-        Card(margin: const EdgeInsets.all(12), child: ListTile(leading: const Icon(Icons.badge_outlined), title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
+        Card(margin: const EdgeInsets.all(12), child: ListTile(leading: const AppIcon(Icons.badge_outlined), title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
           subtitle: Text('${widget.employee['department']} • Закреплено позиций: ${assets.length}'))),
         Expanded(child: assets.isEmpty ? const Center(child: Text('За сотрудником пока ничего не числится.')) :
           ListView.builder(padding: const EdgeInsets.fromLTRB(12, 0, 12, 90), itemCount: assets.length, itemBuilder: (c, i) {
             final a = assets[i];
             final info = [a['model'], (a['inventory_number'] as String).isNotEmpty ? 'Инв. № ${a['inventory_number']}' : '', (a['serial_number'] as String).isNotEmpty ? 'S/N ${a['serial_number']}' : ''].where((v) => v != null && v.toString().isNotEmpty).join(' • ');
-            return Card(child: ListTile(leading: const Icon(Icons.devices_other), title: Text('${a['category']}: ${a['title']}'),
+            return Card(child: ListTile(leading: const AppIcon(Icons.devices_other), title: Text('${a['category']}: ${a['title']}'),
               subtitle: Text('$info${(a['note'] as String).isNotEmpty ? '\n${a['note']}' : ''}'),
               trailing: PopupMenuButton<String>(onSelected: (v) { if (v == 'move') _move(a, toWarehouse: false); if (v == 'stock') _move(a, toWarehouse: true); if (v == 'history') _history(a); },
                 itemBuilder: (_) => const [PopupMenuItem(value: 'move', child: Text('Передать сотруднику')), PopupMenuItem(value: 'stock', child: Text('Вернуть на склад')), PopupMenuItem(value: 'history', child: Text('История движения'))])));

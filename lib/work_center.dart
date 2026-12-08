@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'app_icons.dart';
 import 'package:intl/intl.dart';
 import 'package:sqflite/sqflite.dart';
 import 'cartridges.dart';
@@ -150,7 +151,7 @@ class _WorkCenterPageState extends State<WorkCenterPage> with SingleTickerProvid
         TextField(controller: location, decoration: const InputDecoration(labelText: 'Местонахождение')),
         DropdownButtonFormField<String>(initialValue: type, decoration: const InputDecoration(labelText: 'Вид обслуживания'),
           items: ['Плановое обслуживание','Профилактика','Замена расходников','Ремонт','Диагностика'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setD(() => type = v ?? type)),
-        ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.calendar_month), title: const Text('Дата обслуживания'), subtitle: Text(_day(due)),
+        ListTile(contentPadding: EdgeInsets.zero, leading: const AppIcon(Icons.calendar_month), title: const Text('Дата обслуживания'), subtitle: Text(_day(due)),
           onTap: () async { final selected = await showDatePicker(context: c, initialDate: due, firstDate: DateTime(2020), lastDate: DateTime(2100)); if (selected != null) setD(() => due = selected); }),
         DropdownButtonFormField<String>(initialValue: status, decoration: const InputDecoration(labelText: 'Статус'),
           items: ['Запланировано','Выполнено','Отложено'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setD(() => status = v ?? status)),
@@ -225,7 +226,7 @@ class _WorkCenterPageState extends State<WorkCenterPage> with SingleTickerProvid
     return filtered.isEmpty ? _empty(search.isEmpty ? 'Записей пока нет. Нажмите «Добавить работу».' : 'По запросу ничего не найдено.') : ListView.builder(
     padding: const EdgeInsets.all(12), itemCount: filtered.length, itemBuilder: (c, i) {
       final w = filtered[i];
-      return Card(elevation: 0, child: ListTile(leading: const CircleAvatar(child: Icon(Icons.build_circle_outlined)),
+      return Card(elevation: 0, child: ListTile(leading: const CircleAvatar(child: AppIcon(Icons.build_circle_outlined)),
         title: Text(w['title'].toString()), subtitle: Text([w['equipment'],w['location'],_date(w['created_at']),if ((w['result'] ?? '').toString().isNotEmpty) 'Результат: ${w['result']}'].where((v) => v != null && v.toString().isNotEmpty).join(' • ')),
         onTap: () => _addWork(w), trailing: PopupMenuButton<String>(onSelected: (v) { if (v == 'edit') _addWork(w); if (v == 'trash') _trashItem(w,'work'); },
           itemBuilder: (_) => const [PopupMenuItem(value:'edit',child:Text('Изменить')),PopupMenuItem(value:'trash',child:Text('В корзину'))])));
@@ -239,7 +240,7 @@ class _WorkCenterPageState extends State<WorkCenterPage> with SingleTickerProvid
       final m = filtered[i];
       final date = DateTime.tryParse(m['due_date'].toString()) ?? DateTime.now();
       final overdue = m['status'] != 'Выполнено' && date.isBefore(DateTime.now());
-      return Card(elevation: 0, child: ListTile(leading: CircleAvatar(child: Icon(overdue ? Icons.warning_amber : Icons.event_available, color: overdue ? Colors.deepOrange : null)),
+      return Card(elevation: 0, child: ListTile(leading: CircleAvatar(child: AppIcon(overdue ? Icons.warning_amber : Icons.event_available, color: overdue ? Colors.deepOrange : null)),
         title: Text(m['equipment'].toString()), subtitle: Text('${m['maintenance_type']} • ${_day(m['due_date'])} • ${m['status']}${(m['location'] ?? '').toString().isEmpty ? '' : ' • ${m['location']}'}'),
         onTap: () => _addMaintenance(m), trailing: PopupMenuButton<String>(onSelected: (v) { if (v == 'edit') _addMaintenance(m); if (v == 'trash') _trashItem(m,'maintenance'); },
           itemBuilder: (_) => const [PopupMenuItem(value:'edit',child:Text('Изменить')),PopupMenuItem(value:'trash',child:Text('В корзину'))])));
@@ -249,14 +250,14 @@ class _WorkCenterPageState extends State<WorkCenterPage> with SingleTickerProvid
   Widget _historyList() => history.isEmpty ? _empty('История изменений появится после добавления записей в этом разделе.') : ListView.builder(
     padding: const EdgeInsets.all(12), itemCount: history.length, itemBuilder: (c, i) {
       final h = history[i];
-      return ListTile(leading: const Icon(Icons.history), title: Text('${h['entity']} · ${h['action']}'),
+      return ListTile(leading: const AppIcon(Icons.history), title: Text('${h['entity']} · ${h['action']}'),
         subtitle: Text('${h['details']} • ${_date(h['created_at'])}'));
     });
 
   Widget _trashList() => trash.isEmpty ? _empty('Корзина пуста.') : ListView.builder(
     padding: const EdgeInsets.all(12), itemCount: trash.length, itemBuilder: (c, i) {
       final t = trash[i]; final title = t['title']?.toString() ?? t['equipment']?.toString() ?? 'Запись';
-      return ListTile(leading: const Icon(Icons.delete_outline), title: Text(title), subtitle: Text('Удалено: ${_date(t['deleted_at'])}'),
+      return ListTile(leading: const AppIcon(Icons.delete_outline), title: Text(title), subtitle: Text('Удалено: ${_date(t['deleted_at'])}'),
         trailing: PopupMenuButton<String>(onSelected: (v) { if (v == 'restore') _restore(t); if (v == 'delete') _permanentlyDelete(t); },
           itemBuilder: (_) => const [PopupMenuItem(value:'restore',child:Text('Восстановить')),PopupMenuItem(value:'delete',child:Text('Удалить навсегда'))]));
     });
@@ -268,15 +269,15 @@ class _WorkCenterPageState extends State<WorkCenterPage> with SingleTickerProvid
       appBar: AppBar(title: const Text('Рабочий центр IT'), bottom: TabBar(controller: _tabs, isScrollable: true, tabs: const [
         Tab(text: 'Журнал работ'), Tab(text: 'Обслуживание'), Tab(text: 'История'), Tab(text: 'Корзина'),
       ])),
-      floatingActionButton: _tabs.index == 0 ? FloatingActionButton.extended(onPressed: () => _addWork(), icon: const Icon(Icons.add), label: const Text('Добавить работу'))
-        : _tabs.index == 1 ? FloatingActionButton.extended(onPressed: () => _addMaintenance(), icon: const Icon(Icons.add), label: const Text('Запланировать'))
+      floatingActionButton: _tabs.index == 0 ? FloatingActionButton.extended(onPressed: () => _addWork(), icon: const AppIcon(Icons.add), label: const Text('Добавить работу'))
+        : _tabs.index == 1 ? FloatingActionButton.extended(onPressed: () => _addMaintenance(), icon: const AppIcon(Icons.add), label: const Text('Запланировать'))
         : null,
       body: loading ? const Center(child: CircularProgressIndicator()) : Column(children: [
-        if (overdue > 0) MaterialBanner(content: Text('Просрочено обслуживаний: $overdue'), leading: const Icon(Icons.warning_amber, color: Colors.deepOrange), actions: [TextButton(onPressed: () => _tabs.animateTo(1), child: const Text('Открыть'))]),
+        if (overdue > 0) MaterialBanner(content: Text('Просрочено обслуживаний: $overdue'), leading: const AppIcon(Icons.warning_amber, color: Colors.deepOrange), actions: [TextButton(onPressed: () => _tabs.animateTo(1), child: const Text('Открыть'))]),
         if (_tabs.index < 2) Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
           child: TextField(controller: searchController, decoration: const InputDecoration(
-            prefixIcon: Icon(Icons.search), hintText: 'Поиск по оборудованию, кабинету, работе…',
+            prefixIcon: AppIcon(Icons.search), hintText: 'Поиск по оборудованию, кабинету, работе…',
             border: OutlineInputBorder(), isDense: true),
             onChanged: (value) => setState(() => search = value)),
         ),

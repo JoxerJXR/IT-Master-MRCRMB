@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'app_icons.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -282,14 +283,14 @@ class _PrivateNotesPageState extends State<PrivateNotesPage> {
             IconButton(
               tooltip: 'Заблокировать заметки',
               onPressed: () => setState(() => _unlocked = false),
-              icon: const Icon(Icons.lock),
+              icon: const AppIcon(Icons.lock),
             ),
         ],
       ),
       floatingActionButton: _unlocked
           ? FloatingActionButton.extended(
               onPressed: _saving ? null : () => _editNote(),
-              icon: const Icon(Icons.add),
+              icon: const AppIcon(Icons.add),
               label: const Text('Новая заметка'),
             )
           : null,
@@ -302,7 +303,7 @@ class _PrivateNotesPageState extends State<PrivateNotesPage> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
+                        AppIcon(
                           Icons.lock_outline,
                           size: 64,
                           color: Theme.of(context).colorScheme.primary,
@@ -321,7 +322,7 @@ class _PrivateNotesPageState extends State<PrivateNotesPage> {
                         const SizedBox(height: 20),
                         FilledButton.icon(
                           onPressed: _unlock,
-                          icon: const Icon(Icons.lock_open),
+                          icon: const AppIcon(Icons.lock_open),
                           label: const Text('Разблокировать'),
                         ),
                       ],
@@ -335,7 +336,7 @@ class _PrivateNotesPageState extends State<PrivateNotesPage> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.note_add_outlined, size: 56),
+                            const AppIcon(Icons.note_add_outlined, size: 56),
                             const SizedBox(height: 12),
                             const Text('Пока нет заметок'),
                             const SizedBox(height: 8),
@@ -344,7 +345,7 @@ class _PrivateNotesPageState extends State<PrivateNotesPage> {
                             const SizedBox(height: 16),
                             FilledButton.icon(
                               onPressed: () => _editNote(),
-                              icon: const Icon(Icons.add),
+                              icon: const AppIcon(Icons.add),
                               label: const Text('Создать заметку'),
                             ),
                           ],
@@ -366,7 +367,7 @@ class _PrivateNotesPageState extends State<PrivateNotesPage> {
                         for (var i = 0; i < _notes.length; i++)
                           Card(
                             child: ListTile(
-                              leading: const Icon(Icons.note_alt_outlined),
+                              leading: const AppIcon(Icons.note_alt_outlined),
                               title: Text(_notes[i]['title'] ?? 'Без названия'),
                               subtitle: Text(
                                 (_notes[i]['body'] ?? '').replaceAll('\n', ' '),

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'app_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:excel/excel.dart' as xls;
@@ -153,7 +154,7 @@ class _ConsumablesPageState extends State<ConsumablesPage> {
       child: ListView(padding: const EdgeInsets.all(16), children: [
         Text('Движение: ${item['name']}', style: Theme.of(c).textTheme.titleLarge),
         if (data.isEmpty) const Text('История отсутствует.'),
-        ...data.map((m) => ListTile(leading: const Icon(Icons.swap_vert), title: Text('${m['action']} · ${m['amount']}'),
+        ...data.map((m) => ListTile(leading: const AppIcon(Icons.swap_vert), title: Text('${m['action']} · ${m['amount']}'),
           subtitle: Text('${m['date']}\n${m['note']}'))),
       ]),
     )));
@@ -181,10 +182,10 @@ class _ConsumablesPageState extends State<ConsumablesPage> {
       (r['category'] as String).toLowerCase().contains(search.toLowerCase())).toList();
     return Scaffold(
       appBar: AppBar(title: const Text('Расходные материалы')),
-      floatingActionButton: FloatingActionButton.extended(onPressed: () => _edit(), icon: const Icon(Icons.add), label: const Text('Добавить')),
+      floatingActionButton: FloatingActionButton.extended(onPressed: () => _edit(), icon: const AppIcon(Icons.add), label: const Text('Добавить')),
       body: loading ? const Center(child: CircularProgressIndicator()) : RefreshIndicator(onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 90), children: [
-          TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Поиск расходников', border: OutlineInputBorder()), onChanged: (v) => setState(() => search = v)),
+          TextField(decoration: const InputDecoration(prefixIcon: AppIcon(Icons.search), hintText: 'Поиск расходников', border: OutlineInputBorder()), onChanged: (v) => setState(() => search = v)),
           const SizedBox(height: 12),
           Row(children: [
             Expanded(child: _StockStat(label: 'Позиций', value: rows.length.toString(), icon: Icons.inventory_2)),
@@ -193,7 +194,7 @@ class _ConsumablesPageState extends State<ConsumablesPage> {
           ...visible.map((r) {
             final low = (r['quantity'] as int) <= (r['minimum'] as int);
             return Card(elevation: 0, child: ListTile(
-              leading: CircleAvatar(child: Icon(low ? Icons.warning_amber : Icons.inventory_2, color: low ? Colors.deepOrange : null)),
+              leading: CircleAvatar(child: AppIcon(low ? Icons.warning_amber : Icons.inventory_2, color: low ? Colors.deepOrange : null)),
               title: Text(r['name'] as String, style: const TextStyle(fontWeight: FontWeight.w600)),
               subtitle: Text('${r['category']} · Остаток: ${r['quantity']} ${r['unit']} · минимум ${r['minimum']}\n${r['location']}'),
               isThreeLine: true,
@@ -225,7 +226,7 @@ class _StockStat extends StatelessWidget {
   const _StockStat({required this.label, required this.value, required this.icon});
   @override
   Widget build(BuildContext context) => Card(elevation: 0, child: Padding(padding: const EdgeInsets.all(12),
-    child: Column(children: [Icon(icon), Text(value, style: Theme.of(context).textTheme.titleLarge), Text(label)])));
+    child: Column(children: [AppIcon(icon), Text(value, style: Theme.of(context).textTheme.titleLarge), Text(label)])));
 }
 
 class NetworkToolsPage extends StatefulWidget {
@@ -289,14 +290,14 @@ class _NetworkToolsPageState extends State<NetworkToolsPage> {
       const SizedBox(height: 10),
       TextField(controller: port, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'TCP-порт (например 80, 443, 445, 9100)', border: OutlineInputBorder())),
       const SizedBox(height: 12),
-      FilledButton.icon(onPressed: checking ? null : _check, icon: const Icon(Icons.network_check), label: Text(checking ? 'Проверка…' : 'Проверить соединение')),
+      FilledButton.icon(onPressed: checking ? null : _check, icon: const AppIcon(Icons.network_check), label: Text(checking ? 'Проверка…' : 'Проверить соединение')),
       const SizedBox(height: 14),
       Card(child: Padding(padding: const EdgeInsets.all(14), child: SelectableText(result))),
       const SizedBox(height: 12),
       Text('Локальные IPv4-адреса', style: Theme.of(context).textTheme.titleMedium),
       if (addresses.isEmpty) const Text('Адреса не обнаружены.'),
-      ...addresses.map((a) => ListTile(dense: true, leading: const Icon(Icons.lan), title: SelectableText(a))),
-      OutlinedButton.icon(onPressed: _local, icon: const Icon(Icons.refresh), label: const Text('Обновить адреса')),
+      ...addresses.map((a) => ListTile(dense: true, leading: const AppIcon(Icons.lan), title: SelectableText(a))),
+      OutlinedButton.icon(onPressed: _local, icon: const AppIcon(Icons.refresh), label: const Text('Обновить адреса')),
     ]));
 }
 
@@ -344,6 +345,37 @@ class _ReportsPageState extends State<ReportsPage> {
       unit TEXT NOT NULL DEFAULT 'шт.', minimum INTEGER NOT NULL DEFAULT 0,
       location TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
       updated_at TEXT NOT NULL DEFAULT '')""");
+    await db.execute("""CREATE TABLE IF NOT EXISTS it_network_devices (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, kind TEXT NOT NULL DEFAULT '',
+      model TEXT NOT NULL DEFAULT '', ip TEXT NOT NULL DEFAULT '', mac TEXT NOT NULL DEFAULT '',
+      location TEXT NOT NULL DEFAULT '', parent_device TEXT NOT NULL DEFAULT '', port TEXT NOT NULL DEFAULT '',
+      note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '')""");
+    await db.execute("""CREATE TABLE IF NOT EXISTS it_software_licenses (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, product TEXT NOT NULL, version TEXT NOT NULL DEFAULT '',
+      license_type TEXT NOT NULL DEFAULT '', license_ref TEXT NOT NULL DEFAULT '', device TEXT NOT NULL DEFAULT '',
+      assigned_to TEXT NOT NULL DEFAULT '', expires_at TEXT NOT NULL DEFAULT '', seats TEXT NOT NULL DEFAULT '',
+      note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '')""");
+    await db.execute("""CREATE TABLE IF NOT EXISTS it_pc_checks (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, device TEXT NOT NULL, location TEXT NOT NULL DEFAULT '',
+      checked_at TEXT NOT NULL DEFAULT '', smart TEXT NOT NULL DEFAULT '', antivirus TEXT NOT NULL DEFAULT '',
+      updates TEXT NOT NULL DEFAULT '', disk_space TEXT NOT NULL DEFAULT '', network TEXT NOT NULL DEFAULT '',
+      printer TEXT NOT NULL DEFAULT '', result TEXT NOT NULL DEFAULT '', next_check TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT '')""");
+    await db.execute("""CREATE TABLE IF NOT EXISTS it_repairs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, device TEXT NOT NULL, fault TEXT NOT NULL,
+      service_center TEXT NOT NULL DEFAULT '', sent_at TEXT NOT NULL DEFAULT '', returned_at TEXT NOT NULL DEFAULT '',
+      cost TEXT NOT NULL DEFAULT '', warranty_until TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'Подготовка',
+      note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '')""");
+    await db.execute("""CREATE TABLE IF NOT EXISTS it_work_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, equipment TEXT NOT NULL DEFAULT '',
+      location TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '', result TEXT NOT NULL DEFAULT '',
+      executor TEXT NOT NULL DEFAULT '', duration_minutes INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT '', deleted_at TEXT)""");
+    await db.execute("""CREATE TABLE IF NOT EXISTS it_maintenance (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, equipment TEXT NOT NULL, inventory_number TEXT NOT NULL DEFAULT '',
+      location TEXT NOT NULL DEFAULT '', maintenance_type TEXT NOT NULL DEFAULT 'Плановое обслуживание',
+      due_date TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Запланировано', note TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT '', deleted_at TEXT)""");
   }
 
   Future<int> _count(Database db, String table, {String? where}) async {
@@ -371,6 +403,12 @@ class _ReportsPageState extends State<ReportsPage> {
       'Имущество на складе': await _count(db, 'revision_assets', where: "status='На складе'"),
       'Расходные материалы': await _count(db, 'it_consumables'),
       'Расходники с низким остатком': await _count(db, 'it_consumables', where: 'quantity <= minimum'),
+      'Сетевые устройства': await _count(db, 'it_network_devices'),
+      'Программы и лицензии': await _count(db, 'it_software_licenses'),
+      'Проверки компьютеров': await _count(db, 'it_pc_checks'),
+      'Ремонты': await _count(db, 'it_repairs'),
+      'Журнал выполненных работ': await _count(db, 'it_work_log', where: 'deleted_at IS NULL'),
+      'Плановое обслуживание': await _count(db, 'it_maintenance', where: "deleted_at IS NULL AND status != 'Выполнено'"),
       };
       if (mounted) setState(() { stats = values; loading = false; loadError = null; });
     } catch (e) {
@@ -469,11 +507,11 @@ class _ReportsPageState extends State<ReportsPage> {
     body: loading ? const Center(child: CircularProgressIndicator()) : loadError != null
         ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(
             mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.error_outline, size: 42),
+              const AppIcon(Icons.error_outline, size: 42),
               const SizedBox(height: 12),
               Text(loadError!, textAlign: TextAlign.center),
               const SizedBox(height: 12),
-              FilledButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: const Text('Повторить')),
+              FilledButton.icon(onPressed: _load, icon: const AppIcon(Icons.refresh), label: const Text('Повторить')),
             ])))
         : RefreshIndicator(
       onRefresh: _load,
@@ -481,17 +519,17 @@ class _ReportsPageState extends State<ReportsPage> {
         const Text('Текущие показатели локальной базы данных. Экспортируйте сводку для передачи или печати.'),
         const SizedBox(height: 10),
         ...stats.entries.map((e) => Card(elevation: 0, child: ListTile(
-          leading: const Icon(Icons.analytics_outlined), title: Text(e.key),
+          leading: const AppIcon(Icons.analytics_outlined), title: Text(e.key),
           trailing: Text(e.value.toString(), style: Theme.of(context).textTheme.titleLarge)))),
         const SizedBox(height: 12),
         FilledButton.icon(onPressed: exporting ? null : _exportExcel,
-          icon: const Icon(Icons.table_view), label: Text(exporting ? 'Формирование…' : 'Экспортировать Excel (.xlsx)')),
+          icon: const AppIcon(Icons.table_view), label: Text(exporting ? 'Формирование…' : 'Экспортировать Excel (.xlsx)')),
         const SizedBox(height: 8),
         FilledButton.icon(onPressed: exporting ? null : _exportPdf,
-          icon: const Icon(Icons.picture_as_pdf_outlined), label: const Text('Экспортировать PDF')),
+          icon: const AppIcon(Icons.picture_as_pdf_outlined), label: const Text('Экспортировать PDF')),
         const SizedBox(height: 8),
         OutlinedButton.icon(onPressed: exporting ? null : _exportCsv,
-          icon: const Icon(Icons.file_download_outlined), label: const Text('Экспортировать CSV')),
+          icon: const AppIcon(Icons.file_download_outlined), label: const Text('Экспортировать CSV')),
       ]),
     ),
   );
@@ -602,11 +640,11 @@ class _BackupPageState extends State<BackupPage> {
   @override
   Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Резервное копирование')),
     body: ListView(padding: const EdgeInsets.all(16), children: [
-      const Icon(Icons.backup_outlined, size: 56),
+      const AppIcon(Icons.backup_outlined, size: 56),
       Card(child: Padding(padding: const EdgeInsets.all(14), child: Text(message))),
       const SizedBox(height: 12),
-      FilledButton.icon(onPressed: busy ? null : _backup, icon: const Icon(Icons.save_alt), label: Text(busy ? 'Подождите…' : 'Сохранить копию на телефон')),
+      FilledButton.icon(onPressed: busy ? null : _backup, icon: const AppIcon(Icons.save_alt), label: Text(busy ? 'Подождите…' : 'Сохранить копию на телефон')),
       const SizedBox(height: 8),
-      OutlinedButton.icon(onPressed: busy ? null : _restore, icon: const Icon(Icons.restore), label: const Text('Восстановить из файла .db')),
+      OutlinedButton.icon(onPressed: busy ? null : _restore, icon: const AppIcon(Icons.restore), label: const Text('Восстановить из файла .db')),
     ]));
 }
