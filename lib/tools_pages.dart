@@ -344,6 +344,37 @@ class _ReportsPageState extends State<ReportsPage> {
       unit TEXT NOT NULL DEFAULT 'шт.', minimum INTEGER NOT NULL DEFAULT 0,
       location TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
       updated_at TEXT NOT NULL DEFAULT '')""");
+    await db.execute("""CREATE TABLE IF NOT EXISTS it_network_devices (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, kind TEXT NOT NULL DEFAULT '',
+      model TEXT NOT NULL DEFAULT '', ip TEXT NOT NULL DEFAULT '', mac TEXT NOT NULL DEFAULT '',
+      location TEXT NOT NULL DEFAULT '', parent_device TEXT NOT NULL DEFAULT '', port TEXT NOT NULL DEFAULT '',
+      note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '')""");
+    await db.execute("""CREATE TABLE IF NOT EXISTS it_software_licenses (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, product TEXT NOT NULL, version TEXT NOT NULL DEFAULT '',
+      license_type TEXT NOT NULL DEFAULT '', license_ref TEXT NOT NULL DEFAULT '', device TEXT NOT NULL DEFAULT '',
+      assigned_to TEXT NOT NULL DEFAULT '', expires_at TEXT NOT NULL DEFAULT '', seats TEXT NOT NULL DEFAULT '',
+      note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '')""");
+    await db.execute("""CREATE TABLE IF NOT EXISTS it_pc_checks (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, device TEXT NOT NULL, location TEXT NOT NULL DEFAULT '',
+      checked_at TEXT NOT NULL DEFAULT '', smart TEXT NOT NULL DEFAULT '', antivirus TEXT NOT NULL DEFAULT '',
+      updates TEXT NOT NULL DEFAULT '', disk_space TEXT NOT NULL DEFAULT '', network TEXT NOT NULL DEFAULT '',
+      printer TEXT NOT NULL DEFAULT '', result TEXT NOT NULL DEFAULT '', next_check TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT '')""");
+    await db.execute("""CREATE TABLE IF NOT EXISTS it_repairs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, device TEXT NOT NULL, fault TEXT NOT NULL,
+      service_center TEXT NOT NULL DEFAULT '', sent_at TEXT NOT NULL DEFAULT '', returned_at TEXT NOT NULL DEFAULT '',
+      cost TEXT NOT NULL DEFAULT '', warranty_until TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'Подготовка',
+      note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '')""");
+    await db.execute("""CREATE TABLE IF NOT EXISTS it_work_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, equipment TEXT NOT NULL DEFAULT '',
+      location TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '', result TEXT NOT NULL DEFAULT '',
+      executor TEXT NOT NULL DEFAULT '', duration_minutes INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT '', deleted_at TEXT)""");
+    await db.execute("""CREATE TABLE IF NOT EXISTS it_maintenance (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, equipment TEXT NOT NULL, inventory_number TEXT NOT NULL DEFAULT '',
+      location TEXT NOT NULL DEFAULT '', maintenance_type TEXT NOT NULL DEFAULT 'Плановое обслуживание',
+      due_date TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Запланировано', note TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT '', deleted_at TEXT)""");
   }
 
   Future<int> _count(Database db, String table, {String? where}) async {
@@ -371,6 +402,12 @@ class _ReportsPageState extends State<ReportsPage> {
       'Имущество на складе': await _count(db, 'revision_assets', where: "status='На складе'"),
       'Расходные материалы': await _count(db, 'it_consumables'),
       'Расходники с низким остатком': await _count(db, 'it_consumables', where: 'quantity <= minimum'),
+      'Сетевые устройства': await _count(db, 'it_network_devices'),
+      'Программы и лицензии': await _count(db, 'it_software_licenses'),
+      'Проверки компьютеров': await _count(db, 'it_pc_checks'),
+      'Ремонты': await _count(db, 'it_repairs'),
+      'Журнал выполненных работ': await _count(db, 'it_work_log', where: 'deleted_at IS NULL'),
+      'Плановое обслуживание': await _count(db, 'it_maintenance', where: "deleted_at IS NULL AND status != 'Выполнено'"),
       };
       if (mounted) setState(() { stats = values; loading = false; loadError = null; });
     } catch (e) {
