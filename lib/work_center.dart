@@ -197,6 +197,16 @@ class _WorkCenterPageState extends State<WorkCenterPage> with SingleTickerProvid
 
   Future<void> _permanentlyDelete(Map<String, Object?> item) async {
     final entity = item['_entity'] as String;
+    final title = item['title']?.toString() ?? item['equipment']?.toString() ?? 'Запись';
+    final confirmed = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+      title: const Text('Удалить навсегда?'),
+      content: Text('Запись «$title» будет удалена без возможности восстановления.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Отмена')),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Удалить навсегда')),
+      ],
+    ));
+    if (confirmed != true) return;
     final table = entity == 'work' ? 'it_work_log' : 'it_maintenance';
     await (await db).delete(table, where: 'id=?', whereArgs: [item['id']]);
     await _audit(entity == 'work' ? 'Работа' : 'Обслуживание', item['id'] as int, 'Удалено окончательно', '');
