@@ -5,6 +5,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart' as p;
+import 'qr_export.dart';
 
 class CartridgeCodeAlreadyExists implements Exception {
   const CartridgeCodeAlreadyExists();
@@ -434,8 +435,28 @@ class CartridgeQrPage extends StatelessWidget {
     final code = (cartridge['code'] ?? '').toString();
     final model = (cartridge['model'] ?? '').toString();
     final qrValue = 'ITMASTER-CARTRIDGE:$id';
+    final fileName = 'QR_cartridge_${code.isEmpty ? id : code}';
     return Scaffold(
-      appBar: AppBar(title: const Text('QR-код картриджа')),
+      appBar: AppBar(
+        title: const Text('QR-код картриджа'),
+        actions: [
+          IconButton(
+            tooltip: 'Скачать QR-код',
+            onPressed: () => QrExport.download(context, data: qrValue, fileName: fileName),
+            icon: const Icon(Icons.download),
+          ),
+          IconButton(
+            tooltip: 'Поделиться QR-кодом',
+            onPressed: () => QrExport.share(
+              context,
+              data: qrValue,
+              fileName: fileName,
+              text: 'QR-код картриджа: $model, номер $code',
+            ),
+            icon: const Icon(Icons.share),
+          ),
+        ],
+      ),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -449,13 +470,48 @@ class CartridgeQrPage extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text('Номер: $code', style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 16),
-                  QrImageView(data: qrValue, version: QrVersions.auto, size: 240),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    color: Colors.white,
+                    child: QrImageView(
+                      data: qrValue,
+                      version: QrVersions.auto,
+                      size: 240,
+                      backgroundColor: Colors.white,
+                      errorCorrectionLevel: QrErrorCorrectLevel.H,
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   Text('ID картриджа: $id'),
                   const SizedBox(height: 8),
                   const Text('Этот код закреплён за конкретным картриджем.'),
                   const SizedBox(height: 12),
                   SelectableText(qrValue, textAlign: TextAlign.center),
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => QrExport.download(context, data: qrValue, fileName: fileName),
+                          icon: const Icon(Icons.download),
+                          label: const Text('Скачать'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: () => QrExport.share(
+                            context,
+                            data: qrValue,
+                            fileName: fileName,
+                            text: 'QR-код картриджа: $model, номер $code',
+                          ),
+                          icon: const Icon(Icons.share),
+                          label: const Text('Поделиться'),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
