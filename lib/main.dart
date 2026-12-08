@@ -7,6 +7,7 @@ import 'private_notes.dart';
 import 'app_info.dart';
 import 'tools_pages.dart';
 import 'global_search.dart';
+import 'work_center.dart';
 import 'biometric_auth.dart';
 
 import 'package:flutter/material.dart';
@@ -543,6 +544,8 @@ class MorePage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        _tile(context, icon: Icons.assignment_turned_in_outlined, title: 'Рабочий центр IT',
+          subtitle: 'Журнал работ, обслуживание, напоминания, история и корзина', page: const WorkCenterPage()),
         _tile(context, icon: Icons.menu_book_outlined, title: 'Инструкции и частые ошибки',
           subtitle: 'Canon, Pantum, Windows, Office, RJ45 и диагностика', page: const KnowledgeBasePage()),
         _tile(context, icon: Icons.lock_outline, title: 'Личные заметки',
