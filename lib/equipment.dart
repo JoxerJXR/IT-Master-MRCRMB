@@ -4,6 +4,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'cartridges.dart';
 import 'qr_export.dart';
+import 'work_center.dart';
 
 class EquipmentPage extends StatefulWidget {
   const EquipmentPage({super.key});
@@ -134,8 +135,9 @@ class _EquipmentPageState extends State<EquipmentPage> {
               if((e['fault_reason'] as String).isNotEmpty)Text('Причина: ${e['fault_reason']}',style:TextStyle(color:Theme.of(context).colorScheme.error)),
             ]),
             isThreeLine:true,onTap:()=>_edit(e),
-            trailing:PopupMenuButton<String>(onSelected:(v){if(v=='edit')_edit(e);if(v=='delete')_delete(e);if(v=='qr')_showQr(e);},itemBuilder:(_)=>const [
+            trailing:PopupMenuButton<String>(onSelected:(v){if(v=='edit')_edit(e);if(v=='delete')_delete(e);if(v=='qr')_showQr(e);if(v=='history')Navigator.push(context,MaterialPageRoute(builder:(_)=>WorkCenterPage(initialEquipment:e['title'].toString())));},itemBuilder:(_)=>const [
               PopupMenuItem(value:'qr',child:ListTile(leading:Icon(Icons.qr_code),title:Text('Показать QR-код'),contentPadding:EdgeInsets.zero)),
+              PopupMenuItem(value:'history',child:Text('История работ и обслуживания')),
               PopupMenuItem(value:'edit',child:Text('Редактировать')),
               PopupMenuItem(value:'delete',child:Text('Удалить'))])))),
         ])));
