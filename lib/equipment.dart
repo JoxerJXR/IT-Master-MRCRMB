@@ -4,6 +4,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'cartridges.dart';
 import 'qr_export.dart';
+import 'work_center.dart';
 
 class EquipmentPage extends StatefulWidget {
   const EquipmentPage({super.key});
@@ -28,8 +29,12 @@ class _EquipmentPageState extends State<EquipmentPage> {
       inventory_number TEXT NOT NULL DEFAULT '',serial_number TEXT NOT NULL DEFAULT '',
       location TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'Исправно',
       fault_reason TEXT NOT NULL DEFAULT '',note TEXT NOT NULL DEFAULT '',
-      updated_at TEXT NOT NULL)""");
-    final rows=await d.query('it_equipment',orderBy:'title COLLATE NOCASE');
+      updated_at TEXT NOT NULL, deleted_at TEXT)""");
+    final columns = await d.rawQuery('PRAGMA table_info(it_equipment)');
+    if (!columns.any((c) => c['name'] == 'deleted_at')) {
+      await d.execute('ALTER TABLE it_equipment ADD COLUMN deleted_at TEXT');
+    }
+    final rows=await d.query('it_equipment',where:'deleted_at IS NULL',orderBy:'title COLLATE NOCASE');
     if(mounted)setState(() { items=rows; loading=false; });
   }
 
@@ -57,13 +62,49 @@ class _EquipmentPageState extends State<EquipmentPage> {
     await _edit(rows.first);
   }
 
+  Future<void> _openTrash() async {
+    final d = await db;
+    final columns = await d.rawQuery('PRAGMA table_info(it_equipment)');
+    if (!columns.any((c) => c['name'] == 'deleted_at')) {
+      await d.execute('ALTER TABLE it_equipment ADD COLUMN deleted_at TEXT');
+    }
+    if (!mounted) return;
+    await showDialog<void>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, refresh) =>
+      AlertDialog(title: const Text('Корзина оборудования'),
+        content: SizedBox(width: 440, height: 360, child: FutureBuilder<List<Map<String,Object?>>>(
+          future: d.query('it_equipment',where:'deleted_at IS NOT NULL',orderBy:'deleted_at DESC'),
+          builder: (ctx,snapshot) {
+            final deleted=snapshot.data ?? [];
+            if(snapshot.connectionState==ConnectionState.waiting) return const Center(child:CircularProgressIndicator());
+            if(deleted.isEmpty) return const Center(child:Text('Корзина пуста.'));
+            return ListView(children: deleted.map((e)=>ListTile(
+              title:Text(e['title'].toString()),
+              subtitle:Text('Инв. № ${e['inventory_number'] ?? '—'}'),
+              trailing:PopupMenuButton<String>(onSelected:(v) async {
+                if(v=='restore') await d.update('it_equipment',{'deleted_at':null},where:'id=?',whereArgs:[e['id']]);
+                if(v=='delete') {
+                  final confirm = await showDialog<bool>(context:ctx,builder:(c)=>AlertDialog(
+                    title:const Text('Удалить навсегда?'),
+                    content:Text('Оборудование «${e['title']}» будет удалено без возможности восстановления.'),
+                    actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Отмена')),
+                      FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Удалить навсегда'))]));
+                  if(confirm==true) await d.delete('it_equipment',where:'id=?',whereArgs:[e['id']]);
+                }
+                refresh(() {});
+                await _load();
+              },itemBuilder:(_)=>const [PopupMenuItem(value:'restore',child:Text('Восстановить')),PopupMenuItem(value:'delete',child:Text('Удалить навсегда'))]),
+            )).toList());
+          })),
+        actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Закрыть'))])));
+  }
+
   Future<void> _delete(Map<String,Object?> e) async {
     final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
       title:const Text('Удалить оборудование?'),
       content:Text('Удалить запись «${e['title']}»?'),
       actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Отмена')),
         FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Удалить'))]));
-    if(ok==true){await (await db).delete('it_equipment',where:'id=?',whereArgs:[e['id']]);_load();}
+    if(ok==true){await (await db).update('it_equipment',{'deleted_at':DateTime.now().toIso8601String()},where:'id=?',whereArgs:[e['id']]);_load();}
   }
 
   @override Widget build(BuildContext context){
@@ -84,6 +125,7 @@ class _EquipmentPageState extends State<EquipmentPage> {
           ]),
           const SizedBox(height:8),
           OutlinedButton.icon(onPressed:_scan,icon:const Icon(Icons.qr_code_scanner),label:const Text('Сканировать QR-код оборудования')),
+          Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:_openTrash,icon:const Icon(Icons.delete_outline),label:const Text('Корзина'))),
           const SizedBox(height:8),
           TextField(decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Поиск оборудования',border:OutlineInputBorder()),onChanged:(v)=>setState(()=>search=v)),
           const SizedBox(height:10),
@@ -100,8 +142,9 @@ class _EquipmentPageState extends State<EquipmentPage> {
               if((e['fault_reason'] as String).isNotEmpty)Text('Причина: ${e['fault_reason']}',style:TextStyle(color:Theme.of(context).colorScheme.error)),
             ]),
             isThreeLine:true,onTap:()=>_edit(e),
-            trailing:PopupMenuButton<String>(onSelected:(v){if(v=='edit')_edit(e);if(v=='delete')_delete(e);if(v=='qr')_showQr(e);},itemBuilder:(_)=>const [
+            trailing:PopupMenuButton<String>(onSelected:(v){if(v=='edit')_edit(e);if(v=='delete')_delete(e);if(v=='qr')_showQr(e);if(v=='history')Navigator.push(context,MaterialPageRoute(builder:(_)=>WorkCenterPage(initialEquipment:e['title'].toString())));},itemBuilder:(_)=>const [
               PopupMenuItem(value:'qr',child:ListTile(leading:Icon(Icons.qr_code),title:Text('Показать QR-код'),contentPadding:EdgeInsets.zero)),
+              PopupMenuItem(value:'history',child:Text('История работ и обслуживания')),
               PopupMenuItem(value:'edit',child:Text('Редактировать')),
               PopupMenuItem(value:'delete',child:Text('Удалить'))])))),
         ])));
@@ -129,12 +172,12 @@ class EquipmentQrPage extends StatelessWidget {
       actions:[
         IconButton(
           tooltip:'Скачать QR-код',
-          onPressed:()=>QrExport.download(context,data:code,fileName:_fileName),
+          onPressed:()=>QrExport.download(context,data:code,fileName:_fileName,title:(item['title']??'Оборудование').toString(),fields:{'Категория':(item['category']??'').toString(),'Модель':(item['model']??'').toString(),'Инвентарный номер':(item['inventory_number']??'').toString(),'Серийный номер':(item['serial_number']??'').toString(),'Местонахождение':(item['location']??'').toString(),'Состояние':(item['status']??'').toString(),'Причина неисправности':(item['fault_reason']??'').toString(),'Примечание':(item['note']??'').toString(),'ID':(item['id']??'').toString()}),
           icon:const Icon(Icons.download),
         ),
         IconButton(
           tooltip:'Поделиться QR-кодом',
-          onPressed:()=>QrExport.share(context,data:code,fileName:_fileName,text:'QR-код оборудования: ${item['title'] ?? ''}'),
+          onPressed:()=>QrExport.share(context,data:code,fileName:_fileName,title:(item['title']??'Оборудование').toString(),fields:{'Категория':(item['category']??'').toString(),'Модель':(item['model']??'').toString(),'Инвентарный номер':(item['inventory_number']??'').toString(),'Серийный номер':(item['serial_number']??'').toString(),'Местонахождение':(item['location']??'').toString(),'Состояние':(item['status']??'').toString(),'Причина неисправности':(item['fault_reason']??'').toString(),'Примечание':(item['note']??'').toString(),'ID':(item['id']??'').toString()},text:'Оборудование: ${item['title'] ?? ''}'),
           icon:const Icon(Icons.share),
         ),
       ],

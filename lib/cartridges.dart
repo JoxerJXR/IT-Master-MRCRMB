@@ -21,11 +21,14 @@ class CartridgeDatabase {
     final dbPath = p.join(await getDatabasesPath(), 'it_master_local.db');
     _database = await openDatabase(
       dbPath,
-      version: 2,
+      version: 3,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
           await db.execute("UPDATE cartridges SET status = 'Принят' WHERE status = 'В наличии'");
           await db.execute("UPDATE movements SET type = 'Получение из заправки' WHERE type = 'Возврат'");
+        }
+        if (oldVersion < 3) {
+          await db.execute('ALTER TABLE cartridges ADD COLUMN deleted_at TEXT');
         }
       },
       onCreate: (db, version) async {
@@ -39,7 +42,8 @@ class CartridgeDatabase {
             sender_name TEXT NOT NULL,
             received_at TEXT NOT NULL,
             note TEXT NOT NULL DEFAULT '',
-            status TEXT NOT NULL DEFAULT 'В наличии'
+            status TEXT NOT NULL DEFAULT 'В наличии',
+            deleted_at TEXT
           )
         ''');
         await db.execute('''
@@ -63,6 +67,22 @@ class CartridgeDatabase {
 
   Future<void> deleteCartridge(int id) async {
     final db = await database;
+    await db.update('cartridges', {'deleted_at': DateTime.now().toIso8601String()},
+        where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<List<Map<String, Object?>>> getCartridgeTrash() async {
+    final db = await database;
+    return db.query('cartridges', where: 'deleted_at IS NOT NULL', orderBy: 'deleted_at DESC');
+  }
+
+  Future<void> restoreCartridge(int id) async {
+    final db = await database;
+    await db.update('cartridges', {'deleted_at': null}, where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<void> permanentlyDeleteCartridge(int id) async {
+    final db = await database;
     await db.transaction((txn) async {
       await txn.delete('movements', where: 'cartridge_id = ?', whereArgs: [id]);
       await txn.delete('cartridges', where: 'id = ?', whereArgs: [id]);
@@ -79,12 +99,12 @@ class CartridgeDatabase {
 
   Future<List<Map<String, Object?>>> getCartridges() async {
     final db = await database;
-    return db.query('cartridges', orderBy: 'id DESC');
+    return db.query('cartridges', where: 'deleted_at IS NULL', orderBy: 'id DESC');
   }
 
   Future<Map<String, Object?>?> getCartridge(int id) async {
     final db = await database;
-    final rows = await db.query('cartridges', where: 'id = ?', whereArgs: [id], limit: 1);
+    final rows = await db.query('cartridges', where: 'id = ? AND deleted_at IS NULL', whereArgs: [id], limit: 1);
     return rows.isEmpty ? null : rows.first;
   }
 
@@ -302,6 +322,45 @@ class _CartridgesPageState extends State<CartridgesPage> {
       recipient.dispose();
     }
   }
+
+  Future<void> _openTrash() async {
+    final db = CartridgeDatabase.instance;
+    await showDialog<void>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, refresh) =>
+      AlertDialog(title: const Text('Корзина картриджей'),
+        content: SizedBox(width: 440, height: 360, child: FutureBuilder<List<Map<String,Object?>>>(
+          future: db.getCartridgeTrash(),
+          builder: (ctx,snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) return const Center(child:CircularProgressIndicator());
+            final deleted = snapshot.data ?? [];
+            if (deleted.isEmpty) return const Center(child:Text('Корзина пуста.'));
+            return ListView(children: deleted.map((item) => ListTile(
+              title: Text('${item['model']} · № ${item['code']}'),
+              subtitle: const Text('История движения сохранена'),
+              trailing: PopupMenuButton<String>(onSelected: (v) async {
+                final id = item['id'] as int;
+                if (v == 'restore') await db.restoreCartridge(id);
+                if (v == 'delete') {
+                  final confirm = await showDialog<bool>(context: ctx, builder: (c) => AlertDialog(
+                    title: const Text('Удалить навсегда?'),
+                    content: const Text('Будет удалена карточка и вся история движения.'),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Отмена')),
+                      FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Удалить навсегда')),
+                    ],
+                  ));
+                  if (confirm == true) await db.permanentlyDeleteCartridge(id);
+                }
+                refresh(() {});
+                await _load();
+              }, itemBuilder: (_) => const [
+                PopupMenuItem(value:'restore', child:Text('Восстановить')),
+                PopupMenuItem(value:'delete', child:Text('Удалить навсегда')),
+              ]),
+            )).toList());
+          })),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Закрыть'))])));
+  }
+
   Future<void> _openNew() async {
     final saved = await Navigator.push<bool>(
       context,
@@ -363,6 +422,9 @@ class _CartridgesPageState extends State<CartridgesPage> {
                       },
                     ),
                   ),
+                  Align(alignment: Alignment.centerRight, child: TextButton.icon(
+                    onPressed: _openTrash, icon: const Icon(Icons.delete_outline), label: const Text('Корзина'),
+                  )),
                   const SizedBox(height: 18),
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
@@ -442,17 +504,32 @@ class CartridgeQrPage extends StatelessWidget {
         actions: [
           IconButton(
             tooltip: 'Скачать QR-код',
-            onPressed: () => QrExport.download(context, data: qrValue, fileName: fileName),
+            onPressed: () => QrExport.download(context, data: qrValue, fileName: fileName,
+              title: 'Картридж $model · № $code',
+              fields: {
+                'Номер': code, 'Модель картриджа': model,
+                'Модель принтера': (cartridge['printer_model'] ?? '').toString(),
+                'Отделение': (cartridge['department'] ?? '').toString(),
+                'Сдал': (cartridge['sender_name'] ?? '').toString(),
+                'Дата приёма': (cartridge['received_at'] ?? '').toString(),
+                'Статус': (cartridge['status'] ?? '').toString(),
+                'Примечание': (cartridge['note'] ?? '').toString(), 'ID': id.toString(),
+              }),
             icon: const Icon(Icons.download),
           ),
           IconButton(
             tooltip: 'Поделиться QR-кодом',
-            onPressed: () => QrExport.share(
-              context,
-              data: qrValue,
-              fileName: fileName,
-              text: 'QR-код картриджа: $model, номер $code',
-            ),
+            onPressed: () => QrExport.share(context, data: qrValue, fileName: fileName,
+              title: 'Картридж $model · № $code',
+              fields: {
+                'Номер': code, 'Модель картриджа': model,
+                'Модель принтера': (cartridge['printer_model'] ?? '').toString(),
+                'Отделение': (cartridge['department'] ?? '').toString(),
+                'Сдал': (cartridge['sender_name'] ?? '').toString(),
+                'Дата приёма': (cartridge['received_at'] ?? '').toString(),
+                'Статус': (cartridge['status'] ?? '').toString(),
+                'Примечание': (cartridge['note'] ?? '').toString(), 'ID': id.toString(),
+              }, text: 'Карточка картриджа: $model, номер $code'),
             icon: const Icon(Icons.share),
           ),
         ],
@@ -819,7 +896,7 @@ class _CartridgeDetailsPageState extends State<CartridgeDetailsPage> {
       builder: (ctx) => AlertDialog(
         title: const Text('Удалить картридж?'),
         content: Text(
-          'Картридж №${currentCartridge?['code'] ?? widget.cartridge['code']} будет удалён из списка вместе со всей историей его движения. Его номер можно будет использовать повторно, а старый QR-код перестанет открывать карточку.',
+          'Картридж будет перемещён в корзину. История движения сохранится, а карточку можно будет восстановить.',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Отмена')),
