@@ -82,7 +82,14 @@ class _EquipmentPageState extends State<EquipmentPage> {
               subtitle:Text('Инв. № ${e['inventory_number'] ?? '—'}'),
               trailing:PopupMenuButton<String>(onSelected:(v) async {
                 if(v=='restore') await d.update('it_equipment',{'deleted_at':null},where:'id=?',whereArgs:[e['id']]);
-                if(v=='delete') await d.delete('it_equipment',where:'id=?',whereArgs:[e['id']]);
+                if(v=='delete') {
+                  final confirm = await showDialog<bool>(context:ctx,builder:(c)=>AlertDialog(
+                    title:const Text('Удалить навсегда?'),
+                    content:Text('Оборудование «${e['title']}» будет удалено без возможности восстановления.'),
+                    actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Отмена')),
+                      FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Удалить навсегда'))]));
+                  if(confirm==true) await d.delete('it_equipment',where:'id=?',whereArgs:[e['id']]);
+                }
                 refresh(() {});
                 await _load();
               },itemBuilder:(_)=>const [PopupMenuItem(value:'restore',child:Text('Восстановить')),PopupMenuItem(value:'delete',child:Text('Удалить навсегда'))]),
