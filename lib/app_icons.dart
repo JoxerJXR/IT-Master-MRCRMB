@@ -281,6 +281,243 @@ class AppIcon extends StatelessWidget {
         _ => Icons.share,
       };
     }
+    if (has([Icons.calendar_month, Icons.event_available])) {
+      return switch (theme) {
+        'anime' => Icons.event,
+        'cyberpunk' => Icons.calendar_view_month,
+        'it' => Icons.calendar_today,
+        'steampunk' => Icons.watch_later,
+        'disney' => Icons.celebration,
+        'skyrim' => Icons.event,
+        'gta6' => Icons.date_range,
+        'daysgone' => Icons.calendar_month,
+        _ => Icons.calendar_month,
+      };
+    }
+    if (has([Icons.router, Icons.router_outlined, Icons.lan, Icons.network_check,
+      Icons.network_check_rounded, Icons.wifi])) {
+      return switch (theme) {
+        'anime' => Icons.wifi,
+        'cyberpunk' => Icons.hub,
+        'it' => Icons.lan,
+        'steampunk' => Icons.settings_ethernet,
+        'disney' => Icons.router,
+        'skyrim' => Icons.router,
+        'gta6' => Icons.network_check,
+        'daysgone' => Icons.router,
+        _ => Icons.router,
+      };
+    }
+    if (has([Icons.analytics_outlined, Icons.bar_chart_rounded, Icons.table_view])) {
+      return switch (theme) {
+        'anime' => Icons.auto_graph,
+        'cyberpunk' => Icons.monitoring,
+        'it' => Icons.query_stats,
+        'steampunk' => Icons.bar_chart,
+        'disney' => Icons.insert_chart,
+        'skyrim' => Icons.assessment,
+        'gta6' => Icons.show_chart,
+        'daysgone' => Icons.bar_chart,
+        _ => Icons.analytics,
+      };
+    }
+    if (has([Icons.backup_outlined, Icons.restore, Icons.save_alt])) {
+      return switch (theme) {
+        'anime' => Icons.cloud_done,
+        'cyberpunk' => Icons.cloud_sync,
+        'it' => Icons.storage,
+        'steampunk' => Icons.archive,
+        'disney' => Icons.cloud_upload,
+        'skyrim' => Icons.save,
+        'gta6' => Icons.cloud_upload,
+        'daysgone' => Icons.inventory,
+        _ => Icons.backup,
+      };
+    }
+    if (has([Icons.business_outlined])) {
+      return switch (theme) {
+        'anime' => Icons.apartment,
+        'cyberpunk' => Icons.location_city,
+        'it' => Icons.business,
+        'steampunk' => Icons.factory,
+        'disney' => Icons.castle,
+        'skyrim' => Icons.castle,
+        'gta6' => Icons.location_city,
+        'daysgone' => Icons.factory,
+        _ => Icons.business,
+      };
+    }
+    if (has([Icons.vpn_key_outlined])) {
+      return switch (theme) {
+        'anime' => Icons.key,
+        'cyberpunk' => Icons.vpn_key,
+        'it' => Icons.key,
+        'steampunk' => Icons.key,
+        'disney' => Icons.auto_awesome,
+        'skyrim' => Icons.key,
+        'gta6' => Icons.key,
+        'daysgone' => Icons.key,
+        _ => Icons.vpn_key,
+      };
+    }
+    if (has([Icons.info_outline, Icons.info_outline_rounded])) {
+      return switch (theme) {
+        'anime' => Icons.auto_awesome,
+        'cyberpunk' => Icons.info,
+        'it' => Icons.terminal,
+        'steampunk' => Icons.menu_book,
+        'disney' => Icons.stars,
+        'skyrim' => Icons.menu_book,
+        'gta6' => Icons.info,
+        'daysgone' => Icons.info,
+        _ => Icons.info,
+      };
+    }
+    if (has([Icons.menu_book_outlined, Icons.note_add_outlined, Icons.note_alt_outlined])) {
+      return switch (theme) {
+        'anime' => Icons.auto_stories,
+        'cyberpunk' => Icons.article,
+        'it' => Icons.code,
+        'steampunk' => Icons.menu_book,
+        'disney' => Icons.auto_stories,
+        'skyrim' => Icons.menu_book,
+        'gta6' => Icons.receipt_long,
+        'daysgone' => Icons.description,
+        _ => Icons.menu_book,
+      };
+    }
+    if (has([Icons.local_shipping, Icons.local_shipping_outlined])) {
+      return switch (theme) {
+        'anime' => Icons.local_shipping,
+        'cyberpunk' => Icons.delivery_dining,
+        'it' => Icons.local_shipping,
+        'steampunk' => Icons.precision_manufacturing,
+        'disney' => Icons.local_shipping,
+        'skyrim' => Icons.local_shipping,
+        'gta6' => Icons.local_shipping,
+        'daysgone' => Icons.local_shipping,
+        _ => Icons.local_shipping,
+      };
+    }
+    if (has([Icons.edit_outlined])) {
+      return switch (theme) {
+        'anime' => Icons.draw,
+        'cyberpunk' => Icons.edit_note,
+        'it' => Icons.code,
+        'steampunk' => Icons.edit,
+        'disney' => Icons.draw,
+        'skyrim' => Icons.edit,
+        'gta6' => Icons.edit_note,
+        'daysgone' => Icons.edit,
+        _ => Icons.edit,
+      };
+    }
+    if (has([Icons.save, Icons.save_outlined])) {
+      return switch (theme) {
+        'anime' => Icons.bookmark,
+        'cyberpunk' => Icons.save,
+        'it' => Icons.save,
+        'steampunk' => Icons.archive,
+        'disney' => Icons.bookmark,
+        'skyrim' => Icons.save,
+        'gta6' => Icons.save,
+        'daysgone' => Icons.save,
+        _ => Icons.save,
+      };
+    }
+    if (has([Icons.refresh])) {
+      return switch (theme) {
+        'anime' => Icons.auto_awesome,
+        'cyberpunk' => Icons.sync,
+        'it' => Icons.sync,
+        'steampunk' => Icons.settings_backup_restore,
+        'disney' => Icons.refresh,
+        'skyrim' => Icons.replay,
+        'gta6' => Icons.sync,
+        'daysgone' => Icons.refresh,
+        _ => Icons.refresh,
+      };
+    }
+    if (has([Icons.check_circle_outline, Icons.assignment_turned_in_outlined,
+      Icons.verified_user_outlined])) {
+      return switch (theme) {
+        'anime' => Icons.favorite,
+        'cyberpunk' => Icons.verified,
+        'it' => Icons.task_alt,
+        'steampunk' => Icons.verified,
+        'disney' => Icons.stars,
+        'skyrim' => Icons.shield,
+        'gta6' => Icons.verified,
+        'daysgone' => Icons.task_alt,
+        _ => Icons.check_circle,
+      };
+    }
+    if (has([Icons.notifications_active_outlined])) {
+      return switch (theme) {
+        'anime' => Icons.notifications_active,
+        'cyberpunk' => Icons.bolt,
+        'it' => Icons.notification_important,
+        'steampunk' => Icons.notifications_active,
+        'disney' => Icons.campaign,
+        'skyrim' => Icons.notifications_active,
+        'gta6' => Icons.notifications_active,
+        'daysgone' => Icons.notifications_active,
+        _ => Icons.notifications_active,
+      };
+    }
+    if (has([Icons.dashboard_customize_outlined, Icons.grid_view_rounded,
+      Icons.apps_outlined])) {
+      return switch (theme) {
+        'anime' => Icons.auto_awesome_mosaic,
+        'cyberpunk' => Icons.dashboard,
+        'it' => Icons.developer_board,
+        'steampunk' => Icons.dashboard,
+        'disney' => Icons.widgets,
+        'skyrim' => Icons.dashboard,
+        'gta6' => Icons.dashboard,
+        'daysgone' => Icons.dashboard,
+        _ => Icons.dashboard,
+      };
+    }
+    if (has([Icons.swap_horiz, Icons.swap_vert])) {
+      return switch (theme) {
+        'anime' => Icons.compare_arrows,
+        'cyberpunk' => Icons.sync_alt,
+        'it' => Icons.swap_horiz,
+        'steampunk' => Icons.settings_ethernet,
+        'disney' => Icons.compare_arrows,
+        'skyrim' => Icons.swap_horiz,
+        'gta6' => Icons.sync_alt,
+        'daysgone' => Icons.swap_horiz,
+        _ => Icons.swap_horiz,
+      };
+    }
+    if (has([Icons.picture_as_pdf_outlined])) {
+      return switch (theme) {
+        'anime' => Icons.picture_as_pdf,
+        'cyberpunk' => Icons.picture_as_pdf,
+        'it' => Icons.description,
+        'steampunk' => Icons.picture_as_pdf,
+        'disney' => Icons.picture_as_pdf,
+        'skyrim' => Icons.menu_book,
+        'gta6' => Icons.picture_as_pdf,
+        'daysgone' => Icons.description,
+        _ => Icons.picture_as_pdf,
+      };
+    }
+    if (has([Icons.clear])) {
+      return switch (theme) {
+        'anime' => Icons.close,
+        'cyberpunk' => Icons.cancel,
+        'it' => Icons.close,
+        'steampunk' => Icons.close,
+        'disney' => Icons.close,
+        'skyrim' => Icons.close,
+        'gta6' => Icons.close,
+        'daysgone' => Icons.close,
+        _ => Icons.close,
+      };
+    }
     return base;
   }
 }
