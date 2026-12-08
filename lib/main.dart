@@ -8,6 +8,7 @@ import 'app_info.dart';
 import 'tools_pages.dart';
 import 'global_search.dart';
 import 'work_center.dart';
+import 'advanced_tools.dart';
 import 'biometric_auth.dart';
 
 import 'package:flutter/material.dart';
@@ -552,6 +553,8 @@ class MorePage extends StatelessWidget {
           subtitle: 'Защищённые заметки на этом телефоне', page: const PrivateNotesPage()),
         _tile(context, icon: Icons.inventory_2_outlined, title: 'Расходные материалы',
           subtitle: 'Остатки, поступление, выдача и история', page: const ConsumablesPage()),
+        _tile(context, icon: Icons.dashboard_customize_outlined, title: 'Расширенный IT-учёт',
+          subtitle: 'Сетевое оборудование, лицензии, проверки ПК, ремонты и напоминания', page: const AdvancedToolsPage()),
         _tile(context, icon: Icons.network_check_rounded, title: 'Проверка сети',
           subtitle: 'DNS, TCP-порты и локальные IP-адреса', page: const NetworkToolsPage()),
         _tile(context, icon: Icons.bar_chart_rounded, title: 'Отчёты',
