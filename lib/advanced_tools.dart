@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'app_icons.dart';
 import 'package:intl/intl.dart';
 import 'package:sqflite/sqflite.dart';
 import 'cartridges.dart';
@@ -224,7 +225,7 @@ class _AdvancedToolsPageState extends State<AdvancedToolsPage> with SingleTicker
     return ListView.builder(padding: const EdgeInsets.fromLTRB(12, 12, 12, 88), itemCount: rows.length, itemBuilder: (c, i) {
       final row = rows[i];
       return Card(child: ListTile(
-        leading: CircleAvatar(child: Icon(icon)), title: Text((row[primary] ?? '').toString()),
+        leading: CircleAvatar(child: AppIcon(icon)), title: Text((row[primary] ?? '').toString()),
         subtitle: Text((row[secondary] ?? '').toString()),
         onTap: () => editRecord(table, title, fields, row),
         trailing: PopupMenuButton<String>(
@@ -238,9 +239,9 @@ class _AdvancedToolsPageState extends State<AdvancedToolsPage> with SingleTicker
   Widget alertsView() {
     if (alerts.isEmpty) return const Center(child: Text('Актуальных напоминаний нет'));
     return ListView(padding: const EdgeInsets.all(12), children: alerts.map((a) => Card(child: ListTile(
-      leading: Icon(a.icon, color: a.important ? Theme.of(context).colorScheme.error : null),
+      leading: AppIcon(a.icon, color: a.important ? Theme.of(context).colorScheme.error : null),
       title: Text(a.title), subtitle: Text(a.subtitle),
-      trailing: a.important ? const Icon(Icons.priority_high, color: Colors.red) : null,
+      trailing: a.important ? const AppIcon(Icons.priority_high, color: Colors.red) : null,
     ))).toList());
   }
 
@@ -263,19 +264,19 @@ class _AdvancedToolsPageState extends State<AdvancedToolsPage> with SingleTicker
     return Scaffold(
       appBar: AppBar(title: const Text('Дополнительный учёт IT'),
         bottom: TabBar(controller: tabs, isScrollable: true, tabs: const [
-          Tab(icon: Icon(Icons.router_outlined), text: 'Сеть'),
-          Tab(icon: Icon(Icons.apps_outlined), text: 'ПО и лицензии'),
-          Tab(icon: Icon(Icons.fact_check_outlined), text: 'Проверки ПК'),
-          Tab(icon: Icon(Icons.handyman_outlined), text: 'Ремонты'),
-          Tab(icon: Icon(Icons.notifications_active_outlined), text: 'События'),
+          Tab(icon: AppIcon(Icons.router_outlined), text: 'Сеть'),
+          Tab(icon: AppIcon(Icons.apps_outlined), text: 'ПО и лицензии'),
+          Tab(icon: AppIcon(Icons.fact_check_outlined), text: 'Проверки ПК'),
+          Tab(icon: AppIcon(Icons.handyman_outlined), text: 'Ремонты'),
+          Tab(icon: AppIcon(Icons.notifications_active_outlined), text: 'События'),
         ]),
         actions: [
-          IconButton(tooltip: 'Обновить', onPressed: loadData, icon: const Icon(Icons.refresh)),
-          if (tabs.index < 4) IconButton(tooltip: 'Добавить', onPressed: addActions[tabs.index], icon: const Icon(Icons.add)),
+          IconButton(tooltip: 'Обновить', onPressed: loadData, icon: const AppIcon(Icons.refresh)),
+          if (tabs.index < 4) IconButton(tooltip: 'Добавить', onPressed: addActions[tabs.index], icon: const AppIcon(Icons.add)),
         ]),
       body: loading ? const Center(child: CircularProgressIndicator()) : TabBarView(controller: tabs, children: pages),
       floatingActionButton: !loading && tabs.index < 4
-        ? FloatingActionButton.extended(onPressed: addActions[tabs.index], icon: const Icon(Icons.add), label: const Text('Добавить')) : null,
+        ? FloatingActionButton.extended(onPressed: addActions[tabs.index], icon: const AppIcon(Icons.add), label: const Text('Добавить')) : null,
     );
   }
 }
