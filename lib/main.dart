@@ -12,6 +12,7 @@ import 'advanced_tools.dart';
 import 'biometric_auth.dart';
 
 import 'package:flutter/material.dart';
+import 'app_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -118,6 +119,7 @@ class AppThemes {
       useMaterial3: true,
       brightness: selected.brightness,
       colorScheme: scheme,
+      extensions: <ThemeExtension<dynamic>>[AppIconTheme(id)],
       scaffoldBackgroundColor: selected.background,
       appBarTheme: AppBarTheme(
         backgroundColor: selected.surface,
@@ -299,7 +301,7 @@ class _MainScreenState extends State<MainScreen> {
           IconButton(
             tooltip: 'Поиск по приложению',
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GlobalSearchPage())),
-            icon: const Icon(Icons.search),
+            icon: const AppIcon(Icons.search),
           ),
           IconButton(
             tooltip: 'Настройки',
@@ -316,7 +318,7 @@ class _MainScreenState extends State<MainScreen> {
                 ),
               );
             },
-            icon: const Icon(Icons.settings_outlined),
+            icon: const AppIcon(Icons.settings_outlined),
           ),
           const SizedBox(width: 8),
         ],
@@ -334,33 +336,33 @@ class _MainScreenState extends State<MainScreen> {
         },
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
+            icon: AppIcon(Icons.home_outlined),
+            selectedIcon: AppIcon(Icons.home_rounded),
             label: 'Главная',
           ),
           NavigationDestination(
-            icon: Icon(Icons.print_outlined),
-            selectedIcon: Icon(Icons.print_rounded),
+            icon: AppIcon(Icons.print_outlined),
+            selectedIcon: AppIcon(Icons.print_rounded),
             label: 'Картриджи',
           ),
           NavigationDestination(
-            icon: Icon(Icons.assignment_outlined),
-            selectedIcon: Icon(Icons.assignment_rounded),
+            icon: AppIcon(Icons.assignment_outlined),
+            selectedIcon: AppIcon(Icons.assignment_rounded),
             label: 'Заявки',
           ),
           NavigationDestination(
-            icon: Icon(Icons.computer_outlined),
-            selectedIcon: Icon(Icons.computer_rounded),
+            icon: AppIcon(Icons.computer_outlined),
+            selectedIcon: AppIcon(Icons.computer_rounded),
             label: 'Техника',
           ),
           NavigationDestination(
-            icon: Icon(Icons.grid_view_rounded),
-            selectedIcon: Icon(Icons.grid_view_rounded),
+            icon: AppIcon(Icons.grid_view_rounded),
+            selectedIcon: AppIcon(Icons.grid_view_rounded),
             label: 'Ещё',
           ),
           NavigationDestination(
-            icon: Icon(Icons.assignment_ind_outlined),
-            selectedIcon: Icon(Icons.assignment_ind),
+            icon: AppIcon(Icons.assignment_ind_outlined),
+            selectedIcon: AppIcon(Icons.assignment_ind),
             label: 'Ревизия',
           ),
         ],
@@ -399,7 +401,7 @@ class DashboardPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
+              AppIcon(
                 Icons.computer_rounded,
                 color: Colors.white,
                 size: 38,
@@ -436,10 +438,10 @@ class DashboardPage extends StatelessWidget {
         Card(
           elevation: 0,
           child: ListTile(
-            leading: const Icon(Icons.qr_code_scanner, size: 30),
+            leading: const AppIcon(Icons.qr_code_scanner, size: 30),
             title: const Text('Сканировать QR-код'),
             subtitle: const Text('Быстро открыть карточку картриджа'),
-            trailing: const Icon(Icons.chevron_right_rounded),
+            trailing: const AppIcon(Icons.chevron_right_rounded),
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const CartridgeScannerPage()),
@@ -470,10 +472,10 @@ class DashboardPage extends StatelessWidget {
         DashboardCard(title: 'Ревизия', subtitle: 'Имущество сотрудников', icon: Icons.assignment_ind_rounded, color: const Color(0xFF287A62), onTap: () => onNavigate(5)),
         const SizedBox(height: 12),
         Card(elevation: 0, child: ListTile(
-          leading: const Icon(Icons.dashboard_customize_outlined, size: 30),
+          leading: const AppIcon(Icons.dashboard_customize_outlined, size: 30),
           title: const Text('Расширенный IT-учёт'),
           subtitle: const Text('Сеть, лицензии, проверки ПК, ремонты и напоминания'),
-          trailing: const Icon(Icons.chevron_right_rounded),
+          trailing: const AppIcon(Icons.chevron_right_rounded),
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdvancedToolsPage())),
         )),
         const SizedBox(height: 18),
@@ -484,7 +486,7 @@ class DashboardPage extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                Icon(
+                AppIcon(
                   Icons.info_outline_rounded,
                   color: Theme.of(context).colorScheme.primary,
                   size: 30,
@@ -547,7 +549,7 @@ class DashboardCard extends StatelessWidget {
           children: [
             CircleAvatar(
               backgroundColor: color.withAlpha(30),
-              child: Icon(icon, color: color),
+              child: AppIcon(icon, color: color),
             ),
             const SizedBox(height: 15),
             Text(
@@ -593,7 +595,7 @@ class PlaceholderPage extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
+            AppIcon(
               icon,
               size: 76,
               color: Theme.of(context).colorScheme.primary,
@@ -635,10 +637,10 @@ class MorePage extends StatelessWidget {
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 10),
       child: ListTile(
-        leading: Icon(icon, color: Theme.of(context).colorScheme.primary, size: 28),
+        leading: AppIcon(icon, color: Theme.of(context).colorScheme.primary, size: 28),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
         subtitle: Text(subtitle),
-        trailing: const Icon(Icons.chevron_right_rounded),
+        trailing: const AppIcon(Icons.chevron_right_rounded),
         onTap: () => _open(context, page),
       ),
     );
@@ -872,7 +874,7 @@ class _SettingsPageState extends State<SettingsPage> {
             decoration: const InputDecoration(
               labelText: 'Название организации',
               hintText: 'Введите название организации',
-              prefixIcon: Icon(Icons.business_outlined),
+              prefixIcon: AppIcon(Icons.business_outlined),
               border: OutlineInputBorder(),
             ),
             onSubmitted: (_) => _saveOrganization(),
@@ -880,18 +882,18 @@ class _SettingsPageState extends State<SettingsPage> {
           const SizedBox(height: 8),
           FilledButton.icon(
             onPressed: _saveOrganization,
-            icon: const Icon(Icons.save_outlined),
+            icon: const AppIcon(Icons.save_outlined),
             label: const Text('Сохранить название'),
           ),
           const SizedBox(height: 12),
           if (!_pinReady)
             const ListTile(
-              leading: Icon(Icons.lock_outline),
+              leading: AppIcon(Icons.lock_outline),
               title: Text('Проверка защиты PIN-кодом…'),
             )
           else
             SwitchListTile(
-              secondary: const Icon(Icons.lock_outline),
+              secondary: const AppIcon(Icons.lock_outline),
               title: const Text('Запрашивать PIN при запуске'),
               subtitle: Text(_pinEnabled
                   ? 'Защита включена'
@@ -907,13 +909,13 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           if (_pinEnabled)
             ListTile(
-              leading: const Icon(Icons.password),
+              leading: const AppIcon(Icons.password),
               title: const Text('Изменить PIN-код'),
               onTap: _changePin,
             ),
           if (_pinEnabled || _notesPinEnabled)
             SwitchListTile(
-              secondary: const Icon(Icons.fingerprint),
+              secondary: const AppIcon(Icons.fingerprint),
               title: const Text('Разблокировка по биометрии'),
               subtitle: const Text('Отпечаток пальца или лицо вместо PIN-кода, где он установлен'),
               value: _biometricEnabled,
@@ -922,7 +924,7 @@ class _SettingsPageState extends State<SettingsPage> {
           const Divider(height: 28),
           const Text('Защита личных заметок', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           SwitchListTile(
-            secondary: const Icon(Icons.note_alt_outlined),
+            secondary: const AppIcon(Icons.note_alt_outlined),
             title: const Text('Отдельный PIN для заметок'),
             subtitle: Text(_notesPinEnabled
                 ? 'При каждом показе текста потребуется PIN заметок'
@@ -938,7 +940,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           if (_notesPinEnabled)
             ListTile(
-              leading: const Icon(Icons.password_outlined),
+              leading: const AppIcon(Icons.password_outlined),
               title: const Text('Изменить PIN заметок'),
               onTap: _changeNotesPin,
             ),
@@ -950,7 +952,7 @@ class _SettingsPageState extends State<SettingsPage> {
             isExpanded: true,
             decoration: const InputDecoration(
               labelText: 'Выберите тему',
-              prefixIcon: Icon(Icons.palette_outlined),
+              prefixIcon: AppIcon(Icons.palette_outlined),
               border: OutlineInputBorder(),
             ),
             items: AppThemes.options.map((option) => DropdownMenuItem<String>(
@@ -971,13 +973,13 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           const SizedBox(height: 12),
           ListTile(
-            leading: const Icon(Icons.backup_outlined),
+            leading: const AppIcon(Icons.backup_outlined),
             title: const Text('Резервное копирование'),
             subtitle: const Text('Создание и восстановление копии базы'),
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BackupPage())),
           ),
           ListTile(
-            leading: const Icon(Icons.info_outline),
+            leading: const AppIcon(Icons.info_outline),
             title: const Text('О программе'),
             subtitle: Text('IT-Мастер · Версия $appVersion'),
           ),
@@ -1088,13 +1090,13 @@ class _DashboardSummaryState extends State<_DashboardSummary> {
             if (snapshot.hasError) {
               return Card(
                 child: ListTile(
-                  leading: const Icon(Icons.info_outline),
+                  leading: const AppIcon(Icons.info_outline),
                   title: const Text('Сводка пока недоступна'),
                   subtitle: const Text('Попробуйте обновить данные.'),
                   trailing: IconButton(
                     tooltip: 'Повторить',
                     onPressed: () => setState(() => _summary = _loadSummary()),
-                    icon: const Icon(Icons.refresh),
+                    icon: const AppIcon(Icons.refresh),
                   ),
                 ),
               );
@@ -1141,7 +1143,7 @@ class _SummaryTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
         child: Row(
           children: [
-            Icon(icon, color: Theme.of(context).colorScheme.primary, size: 25),
+            AppIcon(icon, color: Theme.of(context).colorScheme.primary, size: 25),
             const SizedBox(width: 9),
             Expanded(
               child: Column(
@@ -1184,7 +1186,7 @@ class _PinUnlockPageState extends State<PinUnlockPage> {
   Widget build(BuildContext context) => Scaffold(body: Center(child: ConstrainedBox(
     constraints: const BoxConstraints(maxWidth: 340), child: Padding(padding: const EdgeInsets.all(24),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.lock_rounded, size: 64, color: Theme.of(context).colorScheme.primary),
+        AppIcon(Icons.lock_rounded, size: 64, color: Theme.of(context).colorScheme.primary),
         const SizedBox(height: 18),
         const Text('IT-Мастер заблокирован', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8), const Text('Введите PIN-код для продолжения'),
@@ -1195,7 +1197,7 @@ class _PinUnlockPageState extends State<PinUnlockPage> {
         if (widget.onBiometricUnlock != null) ...[
           SizedBox(width: double.infinity, child: OutlinedButton.icon(
             onPressed: _checking ? null : () async { setState(() => _checking = true); await widget.onBiometricUnlock!(); if (mounted) setState(() => _checking = false); },
-            icon: const Icon(Icons.fingerprint),
+            icon: const AppIcon(Icons.fingerprint),
             label: const Text('Войти по биометрии'),
           )),
           const SizedBox(height: 8),
