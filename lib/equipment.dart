@@ -28,8 +28,12 @@ class _EquipmentPageState extends State<EquipmentPage> {
       inventory_number TEXT NOT NULL DEFAULT '',serial_number TEXT NOT NULL DEFAULT '',
       location TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'Исправно',
       fault_reason TEXT NOT NULL DEFAULT '',note TEXT NOT NULL DEFAULT '',
-      updated_at TEXT NOT NULL)""");
-    final rows=await d.query('it_equipment',orderBy:'title COLLATE NOCASE');
+      updated_at TEXT NOT NULL, deleted_at TEXT)""");
+    final columns = await d.rawQuery('PRAGMA table_info(it_equipment)');
+    if (!columns.any((c) => c['name'] == 'deleted_at')) {
+      await d.execute('ALTER TABLE it_equipment ADD COLUMN deleted_at TEXT');
+    }
+    final rows=await d.query('it_equipment',where:'deleted_at IS NULL',orderBy:'title COLLATE NOCASE');
     if(mounted)setState(() { items=rows; loading=false; });
   }
 
