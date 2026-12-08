@@ -30,7 +30,7 @@ class QrExport {
   static String _safeFileName(String value) {
     final cleaned = value
         .replaceAll(RegExp(r'[\\/:*?"<>|]'), '_')
-        .replaceAll(RegExp(r'\\s+'), '_')
+        .replaceAll(RegExp(r'\s+'), '_')
         .trim();
     return cleaned.isEmpty ? 'qr_code' : cleaned;
   }
