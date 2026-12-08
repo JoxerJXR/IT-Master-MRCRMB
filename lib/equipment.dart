@@ -196,7 +196,9 @@ class EquipmentQrPage extends StatelessWidget {
         const SizedBox(height:20),
         Row(children:[
           Expanded(child:OutlinedButton.icon(
-            onPressed:()=>QrExport.download(context,data:code,fileName:_fileName),
+            onPressed:()=>QrExport.download(context,data:code,fileName:_fileName,
+              title:(item['title']??'Оборудование').toString(),
+              fields:{'Категория':(item['category']??'').toString(),'Модель':(item['model']??'').toString(),'Инвентарный номер':(item['inventory_number']??'').toString(),'Серийный номер':(item['serial_number']??'').toString(),'Местонахождение':(item['location']??'').toString(),'Состояние':(item['status']??'').toString(),'Причина неисправности':(item['fault_reason']??'').toString(),'Примечание':(item['note']??'').toString(),'ID':(item['id']??'').toString()}),
             icon:const Icon(Icons.download),label:const Text('Скачать'),
           )),
           const SizedBox(width:12),
