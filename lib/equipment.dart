@@ -3,6 +3,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'cartridges.dart';
+import 'qr_export.dart';
 
 class EquipmentPage extends StatefulWidget {
   const EquipmentPage({super.key});
@@ -115,9 +116,29 @@ class EquipmentQrPage extends StatelessWidget {
   final String code;
   const EquipmentQrPage({super.key,required this.item,required this.code});
 
+  String get _fileName {
+    final inventory = (item['inventory_number'] ?? '').toString().trim();
+    final title = (item['title'] ?? 'equipment').toString().trim();
+    return inventory.isEmpty ? 'QR_equipment_$title' : 'QR_equipment_$inventory';
+  }
+
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('QR-код оборудования')),
+    appBar:AppBar(
+      title:const Text('QR-код оборудования'),
+      actions:[
+        IconButton(
+          tooltip:'Скачать QR-код',
+          onPressed:()=>QrExport.download(context,data:code,fileName:_fileName),
+          icon:const Icon(Icons.download),
+        ),
+        IconButton(
+          tooltip:'Поделиться QR-кодом',
+          onPressed:()=>QrExport.share(context,data:code,fileName:_fileName,text:'QR-код оборудования: ${item['title'] ?? ''}'),
+          icon:const Icon(Icons.share),
+        ),
+      ],
+    ),
     body:Center(child:SingleChildScrollView(padding:const EdgeInsets.all(24),child:Column(
       mainAxisSize:MainAxisSize.min,children:[
         Text((item['title']??'Оборудование').toString(),textAlign:TextAlign.center,style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.bold)),
@@ -129,6 +150,18 @@ class EquipmentQrPage extends StatelessWidget {
         SelectableText(code,style:Theme.of(context).textTheme.titleMedium),
         const SizedBox(height:8),
         const Text('Отсканируйте код в разделе «Оборудование», чтобы открыть эту карточку.',textAlign:TextAlign.center),
+        const SizedBox(height:20),
+        Row(children:[
+          Expanded(child:OutlinedButton.icon(
+            onPressed:()=>QrExport.download(context,data:code,fileName:_fileName),
+            icon:const Icon(Icons.download),label:const Text('Скачать'),
+          )),
+          const SizedBox(width:12),
+          Expanded(child:FilledButton.icon(
+            onPressed:()=>QrExport.share(context,data:code,fileName:_fileName,text:'QR-код оборудования: ${item['title'] ?? ''}'),
+            icon:const Icon(Icons.share),label:const Text('Поделиться'),
+          )),
+        ]),
       ],
     ))),
   );
