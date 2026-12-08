@@ -203,7 +203,9 @@ class EquipmentQrPage extends StatelessWidget {
           )),
           const SizedBox(width:12),
           Expanded(child:FilledButton.icon(
-            onPressed:()=>QrExport.share(context,data:code,fileName:_fileName,text:'QR-код оборудования: ${item['title'] ?? ''}'),
+            onPressed:()=>QrExport.share(context,data:code,fileName:_fileName,
+              title:(item['title']??'Оборудование').toString(),
+              fields:{'Категория':(item['category']??'').toString(),'Модель':(item['model']??'').toString(),'Инвентарный номер':(item['inventory_number']??'').toString(),'Серийный номер':(item['serial_number']??'').toString(),'Местонахождение':(item['location']??'').toString(),'Состояние':(item['status']??'').toString(),'Причина неисправности':(item['fault_reason']??'').toString(),'Примечание':(item['note']??'').toString(),'ID':(item['id']??'').toString()},text:'Карточка оборудования: ${item['title'] ?? ''}'),
             icon:const Icon(Icons.share),label:const Text('Поделиться'),
           )),
         ]),
