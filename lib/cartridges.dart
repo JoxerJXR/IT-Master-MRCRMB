@@ -21,11 +21,14 @@ class CartridgeDatabase {
     final dbPath = p.join(await getDatabasesPath(), 'it_master_local.db');
     _database = await openDatabase(
       dbPath,
-      version: 2,
+      version: 3,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
           await db.execute("UPDATE cartridges SET status = 'Принят' WHERE status = 'В наличии'");
           await db.execute("UPDATE movements SET type = 'Получение из заправки' WHERE type = 'Возврат'");
+        }
+        if (oldVersion < 3) {
+          await db.execute('ALTER TABLE cartridges ADD COLUMN deleted_at TEXT');
         }
       },
       onCreate: (db, version) async {
@@ -39,7 +42,8 @@ class CartridgeDatabase {
             sender_name TEXT NOT NULL,
             received_at TEXT NOT NULL,
             note TEXT NOT NULL DEFAULT '',
-            status TEXT NOT NULL DEFAULT 'В наличии'
+            status TEXT NOT NULL DEFAULT 'В наличии',
+            deleted_at TEXT
           )
         ''');
         await db.execute('''
@@ -63,6 +67,22 @@ class CartridgeDatabase {
 
   Future<void> deleteCartridge(int id) async {
     final db = await database;
+    await db.update('cartridges', {'deleted_at': DateTime.now().toIso8601String()},
+        where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<List<Map<String, Object?>>> getCartridgeTrash() async {
+    final db = await database;
+    return db.query('cartridges', where: 'deleted_at IS NOT NULL', orderBy: 'deleted_at DESC');
+  }
+
+  Future<void> restoreCartridge(int id) async {
+    final db = await database;
+    await db.update('cartridges', {'deleted_at': null}, where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<void> permanentlyDeleteCartridge(int id) async {
+    final db = await database;
     await db.transaction((txn) async {
       await txn.delete('movements', where: 'cartridge_id = ?', whereArgs: [id]);
       await txn.delete('cartridges', where: 'id = ?', whereArgs: [id]);
@@ -79,12 +99,12 @@ class CartridgeDatabase {
 
   Future<List<Map<String, Object?>>> getCartridges() async {
     final db = await database;
-    return db.query('cartridges', orderBy: 'id DESC');
+    return db.query('cartridges', where: 'deleted_at IS NULL', orderBy: 'id DESC');
   }
 
   Future<Map<String, Object?>?> getCartridge(int id) async {
     final db = await database;
-    final rows = await db.query('cartridges', where: 'id = ?', whereArgs: [id], limit: 1);
+    final rows = await db.query('cartridges', where: 'id = ? AND deleted_at IS NULL', whereArgs: [id], limit: 1);
     return rows.isEmpty ? null : rows.first;
   }
 
