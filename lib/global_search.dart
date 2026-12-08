@@ -75,6 +75,18 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
           'title', 'inventory_number');
       await scan('it_consumables', 'Расходники',
           ['name', 'category', 'location', 'note'], 'name', 'location');
+      await scan('it_network_devices', 'Сетевое оборудование',
+          ['name', 'kind', 'model', 'ip', 'mac', 'location', 'parent_device', 'port'], 'name', 'ip');
+      await scan('it_software_licenses', 'ПО и лицензии',
+          ['product', 'version', 'license_type', 'license_ref', 'device', 'assigned_to'], 'product', 'version');
+      await scan('it_pc_checks', 'Проверки ПК',
+          ['device', 'location', 'result', 'smart', 'antivirus'], 'device', 'checked_at');
+      await scan('it_repairs', 'Ремонты',
+          ['device', 'fault', 'service_center', 'status', 'warranty_until'], 'device', 'status');
+      await scan('it_work_log', 'Журнал работ',
+          ['title', 'equipment', 'location', 'description', 'result', 'executor'], 'title', 'equipment');
+      await scan('it_maintenance', 'Обслуживание',
+          ['equipment', 'inventory_number', 'location', 'maintenance_type', 'status', 'note'], 'equipment', 'due_date');
     } catch (e) {
       if (mounted && token == _searchToken) {
         setState(() { results = []; searching = false; });
@@ -92,6 +104,26 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
   Future<void> _openResult(Map<String, Object?> result) async {
     final table = result['table'] as String;
     final row = Map<String, Object?>.from(result['row'] as Map);
+    if (['it_network_devices', 'it_software_licenses', 'it_pc_checks', 'it_repairs', 'it_work_log', 'it_maintenance'].contains(table)) {
+      await showDialog<void>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(result['title'] as String),
+          content: SizedBox(width: 420, child: SingleChildScrollView(child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: row.entries
+              .where((entry) => entry.key != 'id' && entry.value != null && entry.value.toString().isNotEmpty)
+              .map((entry) => Padding(
+                padding: const EdgeInsets.only(bottom: 7),
+                child: Text(entry.key + ': ' + entry.value.toString()),
+              )).toList(),
+          ))),
+          actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Закрыть'))],
+        ),
+      );
+      return;
+    }
     Widget? page;
     switch (table) {
       case 'cartridges':
