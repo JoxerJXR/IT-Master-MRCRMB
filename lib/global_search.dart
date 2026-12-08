@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'app_icons.dart';
 import 'cartridges.dart';
 import 'equipment.dart';
 import 'requests.dart';
@@ -174,11 +175,11 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
           autofocus: true,
           onChanged: search,
           decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.search),
+            prefixIcon: const AppIcon(Icons.search),
             hintText: 'ФИО, инвентарный номер, модель…',
             border: const OutlineInputBorder(),
             suffixIcon: IconButton(
-              icon: const Icon(Icons.clear),
+              icon: const AppIcon(Icons.clear),
               onPressed: () { controller.clear(); search(''); },
             ),
           ),
@@ -196,10 +197,10 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
                     itemBuilder: (context, index) {
                       final r = results[index];
                       return ListTile(
-                        leading: const Icon(Icons.search),
+                        leading: const AppIcon(Icons.search),
                         title: Text(r['title'] as String),
                         subtitle: Text('${r['section']} · ${r['subtitle']}'),
-                        trailing: const Icon(Icons.chevron_right),
+                        trailing: const AppIcon(Icons.chevron_right),
                         onTap: () => _openResult(r),
                       );
                     },
