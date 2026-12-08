@@ -696,11 +696,13 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _notesPinEnabled = false;
   bool _biometricEnabled = false;
   bool _pinReady = false;
+  late String _selectedTheme;
 
   @override
   void initState() {
     super.initState();
     _organizationController = TextEditingController(text: widget.organizationName);
+    _selectedTheme = widget.selectedTheme;
     _loadPinState();
   }
 
@@ -944,7 +946,7 @@ class _SettingsPageState extends State<SettingsPage> {
           const Text('Оформление приложения', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
-            value: widget.selectedTheme,
+            value: _selectedTheme,
             isExpanded: true,
             decoration: const InputDecoration(
               labelText: 'Выберите тему',
@@ -956,12 +958,15 @@ class _SettingsPageState extends State<SettingsPage> {
               child: Text(option.name),
             )).toList(),
             onChanged: (value) {
-              if (value != null) widget.onThemeChanged(value);
+              if (value != null) {
+                setState(() => _selectedTheme = value);
+                widget.onThemeChanged(value);
+              }
             },
           ),
           const SizedBox(height: 6),
           Text(
-            AppThemes.option(widget.selectedTheme).description,
+            AppThemes.option(_selectedTheme).description,
             style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: 12),
