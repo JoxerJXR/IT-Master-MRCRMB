@@ -569,7 +569,17 @@ class CartridgeQrPage extends StatelessWidget {
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: () => QrExport.download(context, data: qrValue, fileName: fileName),
+                          onPressed: () => QrExport.download(context, data: qrValue, fileName: fileName,
+                            title: 'Картридж $model · № $code',
+                            fields: {
+                              'Номер': code, 'Модель картриджа': model,
+                              'Модель принтера': (cartridge['printer_model'] ?? '').toString(),
+                              'Отделение': (cartridge['department'] ?? '').toString(),
+                              'Сдал': (cartridge['sender_name'] ?? '').toString(),
+                              'Дата приёма': (cartridge['received_at'] ?? '').toString(),
+                              'Статус': (cartridge['status'] ?? '').toString(),
+                              'Примечание': (cartridge['note'] ?? '').toString(), 'ID': id.toString(),
+                            }),
                           icon: const Icon(Icons.download),
                           label: const Text('Скачать'),
                         ),
