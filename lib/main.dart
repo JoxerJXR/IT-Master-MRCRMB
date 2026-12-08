@@ -20,37 +20,131 @@ void main() {
   runApp(const ITMasterApp());
 }
 
-class ITMasterApp extends StatelessWidget {
+class ITMasterApp extends StatefulWidget {
   const ITMasterApp({super.key});
+
+  @override
+  State<ITMasterApp> createState() => _ITMasterAppState();
+}
+
+class _ITMasterAppState extends State<ITMasterApp> {
+  static const _themePreferenceKey = 'it_master_theme';
+  String _selectedTheme = 'light';
+  bool _themeLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTheme();
+  }
+
+  Future<void> _loadTheme() async {
+    final preferences = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _selectedTheme = preferences.getString(_themePreferenceKey) ?? 'light';
+      _themeLoaded = true;
+    });
+  }
+
+  Future<void> _changeTheme(String themeId) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(_themePreferenceKey, themeId);
+    if (mounted) setState(() => _selectedTheme = themeId);
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'IT-Мастер',
       debugShowCheckedModeBanner: false,
-      themeMode: ThemeMode.system,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF176B9A),
-          brightness: Brightness.light,
-        ),
-        scaffoldBackgroundColor: const Color(0xFFF4F6F9),
+      theme: AppThemes.build(_selectedTheme),
+      home: _themeLoaded
+          ? MainScreen(
+              selectedTheme: _selectedTheme,
+              onThemeChanged: _changeTheme,
+            )
+          : const Scaffold(body: Center(child: CircularProgressIndicator())),
+    );
+  }
+}
+
+class AppThemeOption {
+  final String id;
+  final String name;
+  final String description;
+  final Color seed;
+  final Color background;
+  final Color surface;
+  final Brightness brightness;
+
+  const AppThemeOption({
+    required this.id,
+    required this.name,
+    required this.description,
+    required this.seed,
+    required this.background,
+    required this.surface,
+    this.brightness = Brightness.light,
+  });
+}
+
+class AppThemes {
+  static const options = <AppThemeOption>[
+    AppThemeOption(id: 'light', name: 'Светлый', description: 'Чистый светлый интерфейс с синими акцентами', seed: Color(0xFF176B9A), background: Color(0xFFF4F6F9), surface: Color(0xFFFFFFFF)),
+    AppThemeOption(id: 'dark', name: 'Тёмный', description: 'Графитовый фон и мягкие контрасты', seed: Color(0xFF65B5E8), background: Color(0xFF111820), surface: Color(0xFF1D2935), brightness: Brightness.dark),
+    AppThemeOption(id: 'anime', name: 'Анимэшный', description: 'Сакура, нежно-розовые и лавандовые оттенки', seed: Color(0xFFD65C9F), background: Color(0xFFFFF1F7), surface: Color(0xFFFFFAFD)),
+    AppThemeOption(id: 'cyberpunk', name: 'Киберпанк', description: 'Тёмная основа, неон и цифровые акценты', seed: Color(0xFF00D9E8), background: Color(0xFF090D18), surface: Color(0xFF17162A), brightness: Brightness.dark),
+    AppThemeOption(id: 'it', name: 'Айтишный', description: 'Терминал, графит и зелёные системные акценты', seed: Color(0xFF36C879), background: Color(0xFF101813), surface: Color(0xFF1B2921), brightness: Brightness.dark),
+    AppThemeOption(id: 'steampunk', name: 'Стимпанк', description: 'Бронза, латунь и тёплая механическая мастерская', seed: Color(0xFFB87937), background: Color(0xFF211A14), surface: Color(0xFF33271D), brightness: Brightness.dark),
+    AppThemeOption(id: 'disney', name: 'Дисней', description: 'Сказочная палитра: голубой, золотой и розовый', seed: Color(0xFF5588D8), background: Color(0xFFF0F6FF), surface: Color(0xFFFFFFFF)),
+    AppThemeOption(id: 'skyrim', name: 'Скайрим', description: 'Северная сталь, морозный синий и драконье золото', seed: Color(0xFFB58B45), background: Color(0xFF151B22), surface: Color(0xFF252F3A), brightness: Brightness.dark),
+    AppThemeOption(id: 'gta6', name: 'GTA 6', description: 'Неон Майами: бирюзовый, розовый и ночной город', seed: Color(0xFFFF4F9A), background: Color(0xFF171323), surface: Color(0xFF282039), brightness: Brightness.dark),
+    AppThemeOption(id: 'daysgone', name: 'Days Gone', description: 'Мрачная постапокалиптическая палитра с оливковыми акцентами', seed: Color(0xFFA6A36A), background: Color(0xFF171A16), surface: Color(0xFF292D25), brightness: Brightness.dark),
+  ];
+
+  static AppThemeOption option(String id) =>
+      options.firstWhere((item) => item.id == id, orElse: () => options.first);
+
+  static ThemeData build(String id) {
+    final selected = option(id);
+    final scheme = ColorScheme.fromSeed(
+      seedColor: selected.seed,
+      brightness: selected.brightness,
+    ).copyWith(
+      surface: selected.surface,
+    );
+    return ThemeData(
+      useMaterial3: true,
+      brightness: selected.brightness,
+      colorScheme: scheme,
+      scaffoldBackgroundColor: selected.background,
+      appBarTheme: AppBarTheme(
+        backgroundColor: selected.surface,
+        foregroundColor: scheme.onSurface,
+        elevation: 0,
+        centerTitle: false,
       ),
-      darkTheme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF65B5E8),
-          brightness: Brightness.dark,
-        ),
+      dividerColor: scheme.outlineVariant,
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: selected.brightness == Brightness.dark
+            ? const Color(0xFF303943)
+            : const Color(0xFF263746),
+        contentTextStyle: const TextStyle(color: Colors.white),
       ),
-      home: const MainScreen(),
     );
   }
 }
 
 class MainScreen extends StatefulWidget {
-  const MainScreen({super.key});
+  final String selectedTheme;
+  final Future<void> Function(String) onThemeChanged;
+
+  const MainScreen({
+    super.key,
+    required this.selectedTheme,
+    required this.onThemeChanged,
+  });
 
   @override
   State<MainScreen> createState() => _MainScreenState();
@@ -216,6 +310,8 @@ class _MainScreenState extends State<MainScreen> {
                   builder: (_) => SettingsPage(
                     organizationName: organizationName.isEmpty ? _defaultOrganization : organizationName,
                     onOrganizationChanged: _saveOrganization,
+                    selectedTheme: widget.selectedTheme,
+                    onThemeChanged: widget.onThemeChanged,
                   ),
                 ),
               );
@@ -577,11 +673,15 @@ class MorePage extends StatelessWidget {
 class SettingsPage extends StatefulWidget {
   final String organizationName;
   final Future<void> Function(String) onOrganizationChanged;
+  final String selectedTheme;
+  final Future<void> Function(String) onThemeChanged;
 
   const SettingsPage({
     super.key,
     required this.organizationName,
     required this.onOrganizationChanged,
+    required this.selectedTheme,
+    required this.onThemeChanged,
   });
 
   @override
@@ -841,11 +941,30 @@ class _SettingsPageState extends State<SettingsPage> {
               onTap: _changeNotesPin,
             ),
           const SizedBox(height: 16),
-          const ListTile(
-            leading: Icon(Icons.palette_outlined),
-            title: Text('Оформление'),
-            subtitle: Text('Автоматически по настройкам телефона'),
+          const Text('Оформление приложения', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            value: widget.selectedTheme,
+            isExpanded: true,
+            decoration: const InputDecoration(
+              labelText: 'Выберите тему',
+              prefixIcon: Icon(Icons.palette_outlined),
+              border: OutlineInputBorder(),
+            ),
+            items: AppThemes.options.map((option) => DropdownMenuItem<String>(
+              value: option.id,
+              child: Text(option.name),
+            )).toList(),
+            onChanged: (value) {
+              if (value != null) widget.onThemeChanged(value);
+            },
           ),
+          const SizedBox(height: 6),
+          Text(
+            AppThemes.option(widget.selectedTheme).description,
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 12),
           ListTile(
             leading: const Icon(Icons.backup_outlined),
             title: const Text('Резервное копирование'),
