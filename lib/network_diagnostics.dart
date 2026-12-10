@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:network_info_plus/network_info_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'network_scan_utils.dart';
 
 class NetworkDiagnosticsPage extends StatefulWidget {
   const NetworkDiagnosticsPage({super.key});
@@ -141,27 +142,12 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
   }
 
   List<int> _networkHosts(String ip, String mask) {
-    final ipParts = ip.split('.').map(int.tryParse).toList();
-    final maskParts = mask.split('.').map(int.tryParse).toList();
-    if (ipParts.length != 4 || maskParts.length != 4 ||
-        ipParts.any((v) => v == null || v < 0 || v > 255) ||
-        maskParts.any((v) => v == null || v < 0 || v > 255)) {
-      throw const FormatException('Некорректный IPv4 или маска подсети');
-    }
-    final ipValue = _toInt(ipParts.cast<int>());
-    final maskValue = _toInt(maskParts.cast<int>());
-    final network = ipValue & maskValue;
-    final broadcast = network | (~maskValue & 0xFFFFFFFF);
-    final count = broadcast - network - 1;
-    if (count < 1 || count > 1022) {
-      throw const FormatException('Размер подсети слишком велик для безопасного сканирования с телефона (допустимо до 1022 адресов).');
-    }
-    return List<int>.generate(count, (i) => network + i + 1)
-        .where((v) => v != ipValue && v != broadcast)
-        .toList();
+    final range = NetworkAddressRange.from(ip, mask, maxHosts: 4094);
+    return range.hosts(ip).map((value) {
+      final parts = value.split('.').map(int.parse).toList();
+      return (parts[0] << 24) | (parts[1] << 16) | (parts[2] << 8) | parts[3];
+    }).toList();
   }
-
-  int _toInt(List<int> p) => (p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3];
 
   String _toIp(int value) => '${(value >> 24) & 255}.${(value >> 16) & 255}.${(value >> 8) & 255}.${value & 255}';
 
@@ -241,19 +227,33 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
         _nodes = _mergeNodes(found);
       });
     }
+    final arpEntries = await readSystemArpTable();
     if (!mounted) return;
     setState(() {
-      _nodes = _mergeNodes(found);
+      _nodes = _mergeNodes(found, arpEntries);
       _scanning = false;
       _lastScan = DateTime.now();
     });
     _message('Проверено адресов: ${targets.length}. Устройств с доступными проверенными TCP-портами: ${found.length}.');
   }
 
-  List<_NetworkNode> _mergeNodes(List<_NetworkNode> found) {
+  List<_NetworkNode> _mergeNodes(List<_NetworkNode> found, [List<ArpEntry> arpEntries = const []]) {
     final result = <String, _NetworkNode>{};
     for (final node in found) {
       result[node.ip] = node;
+    }
+    for (final entry in arpEntries) {
+      final existing = result[entry.ip];
+      result[entry.ip] = _NetworkNode(
+        ip: entry.ip,
+        name: existing?.name,
+        ports: existing?.ports ?? const [],
+        kind: existing?.kind ?? 'Устройство обнаружено по ARP',
+        mac: entry.mac,
+        vendor: guessVendorFromMac(entry.mac),
+        isGateway: existing?.isGateway ?? entry.ip == _gateway,
+        isPhone: existing?.isPhone ?? entry.ip == _ip,
+      );
     }
     if (_ip != null) {
       result[_ip!] = _NetworkNode(ip: _ip!, name: 'Этот телефон', ports: const [], kind: 'Телефон', isPhone: true);
@@ -283,14 +283,24 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
     } catch (e) {
       lines.add('DNS: ошибка — $e');
     }
-    final watch = Stopwatch()..start();
-    try {
-      final socket = await Socket.connect(address, port, timeout: const Duration(seconds: 4));
-      socket.destroy();
-      lines.add('TCP/$port: доступен, ${watch.elapsedMilliseconds} мс');
-    } catch (e) {
-      lines.add('TCP/$port: недоступен или фильтруется — $e');
+    final samples = <int?>[];
+    for (var i = 0; i < 5; i++) {
+      final watch = Stopwatch()..start();
+      try {
+        final socket = await Socket.connect(address, port, timeout: const Duration(seconds: 3));
+        socket.destroy();
+        samples.add(watch.elapsedMilliseconds);
+      } catch (_) {
+        samples.add(null);
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 180));
     }
+    final stats = LatencySummary.fromSamples(samples);
+    lines.add('TCP/$port: успешно ${stats.successes}/${stats.attempts}, потери ${stats.lossPercent}%');
+    if (stats.successes > 0) {
+      lines.add('Задержка TCP: минимум ${stats.minMs} мс, средняя ${stats.averageMs} мс, максимум ${stats.maxMs} мс');
+    }
+    lines.add('Примечание: это время TCP-подключения, а не ICMP ping.');
     if (mounted) setState(() => _testResult = lines.join('\n'));
   }
 
@@ -501,6 +511,8 @@ class _NetworkNode {
   final String kind;
   final bool isGateway;
   final bool isPhone;
+  final String? mac;
+  final String? vendor;
 
   const _NetworkNode({
     required this.ip,
@@ -509,5 +521,7 @@ class _NetworkNode {
     required this.kind,
     this.isGateway = false,
     this.isPhone = false,
+    this.mac,
+    this.vendor,
   });
 }
