@@ -49,6 +49,8 @@ def private_network(value: str) -> ipaddress.IPv4Network:
     network = ipaddress.ip_network(value, strict=False)
     if not isinstance(network, ipaddress.IPv4Network) or not network.is_private:
         raise ValueError("Разрешены только частные IPv4-подсети.")
+    if network.num_addresses <= 2:
+        raise ValueError("Укажите подсеть минимум с двумя адресами узлов.")
     if network.num_addresses - 2 > MAX_HOSTS:
         raise ValueError(f"Слишком большая сеть: максимум {MAX_HOSTS} проверяемых адресов.")
     return network
