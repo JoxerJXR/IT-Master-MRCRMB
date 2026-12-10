@@ -129,6 +129,9 @@ def _exchange(host: str, community: str, oid: str, pdu_tag: int, timeout: float,
         raise ValueError("SNMP response is incomplete")
     error_status = _decode_value(*pdu[1])
     if error_status:
+        # SNMPv1 noSuchName at the end of a GETNEXT walk means end-of-MIB.
+        if pdu_tag == 0xA1 and error_status == 2:
+            return None, None
         raise ValueError(f"SNMP agent returned error status {error_status}")
     varbind_list = list(_children(pdu[3][1]))
     if not varbind_list:
