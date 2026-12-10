@@ -226,7 +226,7 @@ class _KnowledgeHubPageState extends State<KnowledgeHubPage> {
         children: [
           Text(r['category'].toString()),
           Text(r['title'].toString(), style: Theme.of(context).textTheme.headlineSmall),
-          Card(child: ListTile(leading: const Icon(Icons.offline_pin, color: Colors.green), title: const Text('Офлайн-инструкция'), subtitle: const Text('Текст и ответы сохранены в локальной базе приложения. Внешние ссылки открываются только при наличии интернета.'))),
+          Card(child: ListTile(leading: Icon(r['title'].toString() == 'Официальный источник и частые вопросы' ? Icons.info_outline : Icons.offline_pin, color: r['title'].toString() == 'Официальный источник и частые вопросы' ? null : Colors.green), title: Text(r['title'].toString() == 'Официальный источник и частые вопросы' ? 'Справочная карточка' : 'Офлайн-инструкция'), subtitle: Text(r['title'].toString() == 'Официальный источник и частые вопросы' ? 'Описание и FAQ сохранены локально. Полная документация по ссылке требует интернета.' : 'Текст и ответы сохранены в локальной базе приложения. Внешние ссылки открываются только при наличии интернета.'))),
           if ((r['source_url'] ?? '').toString().trim().isNotEmpty)
             Card(child: ListTile(
               leading: const Icon(Icons.public),
