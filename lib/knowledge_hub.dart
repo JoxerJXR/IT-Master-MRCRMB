@@ -12,6 +12,7 @@ import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:sqflite/sqflite.dart';
 import 'cartridges.dart';
+import 'knowledge_base.dart';
 
 class KnowledgeHubPage extends StatefulWidget {
  const KnowledgeHubPage({super.key});
@@ -72,7 +73,7 @@ class _KnowledgeHubPageState extends State<KnowledgeHubPage> {
  Future<void> share(Map<String,Object?> r)async{final f=await export(r);await SharePlus.instance.share(ShareParams(files:[XFile(f.path)],text:r['title'].toString()));}
  Future<void> printGuide(Map<String,Object?> r)async{final b=await pdf(r);await Printing.layout(onLayout:(_)=>Future.value(b),name:r['title'].toString()+'.pdf');}
  void openImage(Map<String,dynamic> im)=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Scaffold(backgroundColor:Colors.black,appBar:AppBar(backgroundColor:Colors.black,foregroundColor:Colors.white,title:const Text('Скриншот')),body:Center(child:InteractiveViewer(minScale:.5,maxScale:6,child:im['data']!=null?Image.memory(base64Decode(im['data'])):Image.file(File(im['path'])))),bottomNavigationBar:Container(color:Colors.black,padding:const EdgeInsets.all(12),child:Text((im['caption']??'').toString()+'\n'+(im['hint']??'').toString(),style:const TextStyle(color:Colors.white))))));
- @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('База знаний IT-Мастер'),actions:[IconButton(onPressed:load,icon:const Icon(Icons.refresh))]),floatingActionButton:FloatingActionButton.extended(onPressed:()=>edit(),icon:const Icon(Icons.add),label:const Text('Добавить')),body:loading?const Center(child:CircularProgressIndicator()):Column(children:[
+ @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('База знаний IT-Мастер'),actions:[IconButton(tooltip:'Прежние инструкции Canon, Pantum и RJ45',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const KnowledgeBasePage())),icon:const Icon(Icons.archive_outlined)),IconButton(onPressed:load,icon:const Icon(Icons.refresh))]),floatingActionButton:FloatingActionButton.extended(onPressed:()=>edit(),icon:const Icon(Icons.add),label:const Text('Добавить')),body:loading?const Center(child:CircularProgressIndicator()):Column(children:[
   Padding(padding:const EdgeInsets.all(12),child:TextField(controller:search,onChanged:(_)=>setState((){}),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Поиск по программам и ошибкам',border:OutlineInputBorder()))),
   SizedBox(height:48,child:ListView(scrollDirection:Axis.horizontal,children:['Все разделы',...cats].map((c)=>Padding(padding:const EdgeInsets.symmetric(horizontal:4),child:ChoiceChip(label:Text(c),selected:category==c,onSelected:(_)=>setState(()=>category=c))).toList())),
   Padding(padding:const EdgeInsets.all(10),child:Align(alignment:Alignment.centerLeft,child:Text(filtered.length.toString()+' инструкций'))),
