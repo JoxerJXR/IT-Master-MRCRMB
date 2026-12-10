@@ -28,8 +28,14 @@ class _KnowledgeHubPageState extends State<KnowledgeHubPage> {
  void msg(String s){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));}
  Future<void> load() async {
   setState(()=>loading=true); final d=await db;
-  await d.execute('''CREATE TABLE IF NOT EXISTS knowledge_guides(id INTEGER PRIMARY KEY AUTOINCREMENT,category TEXT NOT NULL,title TEXT NOT NULL,summary TEXT NOT NULL DEFAULT '',body TEXT NOT NULL DEFAULT '',shortcuts TEXT NOT NULL DEFAULT '',images TEXT NOT NULL DEFAULT '[]',source_url TEXT NOT NULL DEFAULT '',updated_at TEXT NOT NULL)''');
-  try { await d.execute("ALTER TABLE knowledge_guides ADD COLUMN source_url TEXT NOT NULL DEFAULT ''"); } catch (_) { /* already migrated */ }
+  await d.execute('''CREATE TABLE IF NOT EXISTS knowledge_guides(id INTEGER PRIMARY KEY AUTOINCREMENT,category TEXT NOT NULL,title TEXT NOT NULL,summary TEXT NOT NULL DEFAULT '',body TEXT NOT NULL DEFAULT '',shortcuts TEXT NOT NULL DEFAULT '',images TEXT NOT NULL DEFAULT '[]',source_url TEXT NOT NULL DEFAULT '',source_name TEXT NOT NULL DEFAULT '',source_checked_at TEXT NOT NULL DEFAULT '',guide_version TEXT NOT NULL DEFAULT '',attachments TEXT NOT NULL DEFAULT '[]',updated_at TEXT NOT NULL)''');
+  Future<void> addColumn(String sql) async { try { await d.execute(sql); } catch (_) { /* column already exists */ } }
+  await addColumn("ALTER TABLE knowledge_guides ADD COLUMN source_url TEXT NOT NULL DEFAULT ''");
+  await addColumn("ALTER TABLE knowledge_guides ADD COLUMN source_name TEXT NOT NULL DEFAULT ''");
+  await addColumn("ALTER TABLE knowledge_guides ADD COLUMN source_checked_at TEXT NOT NULL DEFAULT ''");
+  await addColumn("ALTER TABLE knowledge_guides ADD COLUMN guide_version TEXT NOT NULL DEFAULT ''");
+  await addColumn("ALTER TABLE knowledge_guides ADD COLUMN attachments TEXT NOT NULL DEFAULT '[]'");
+  await d.delete('knowledge_guides', where: "summary = ?", whereArgs: ['Стартовая инструкция — дополните под вашу версию программы.']);
   await d.update('knowledge_guides', {
     'title': 'Витакор — официальная база знаний',
     'summary': 'Источник официальной документации. Офлайн-материалы добавляются в приложение отдельно.',
@@ -38,29 +44,23 @@ class _KnowledgeHubPageState extends State<KnowledgeHubPage> {
     'updated_at': DateTime.now().toIso8601String(),
   }, where: "category = ? AND title LIKE ?", whereArgs: ['Витакор', '%первичная проверка%']);
   final n=Sqflite.firstIntValue(await d.rawQuery('SELECT COUNT(*) FROM knowledge_guides'))??0;
-  if(n==0){final seeds=[
-   ['Astra Linux','Astra Linux — первичная диагностика','1. Уточните редакцию и версию.\n2. Проверьте питание, сеть, IP, маску, шлюз и DNS.\n3. Проверьте доступность сервера.\n4. Проверьте дату и время.\n5. Запишите точный текст ошибки. Не меняйте системные политики без согласования.'],
-   ['Витакор','Витакор — первичная проверка','1. Уточните модуль и версию.\n2. Проверьте, повторяется ли ошибка у других пользователей.\n3. Проверьте доступность сервера и сети.\n4. Проверьте учётную запись и роль.\n5. Сохраните журнал и скриншот. Не удаляйте рабочую базу без резервной копии.'],
-   ['Программы СФР','Программы СФР — ошибка подписи','1. Уточните программу, версию и полный код ошибки.\n2. Проверьте дату и время.\n3. Проверьте срок сертификата и доступность закрытого ключа.\n4. Проверьте обновления и компоненты.\n5. Сохраните протокол. Не передавайте закрытые ключи и PIN-коды.'],
-   ['1С','1С — не запускается база','1. Определите, не запускается платформа или конкретная база.\n2. Проверьте сервер или файловую папку.\n3. Проверьте сеть и свободное место.\n4. Запишите версию платформы, конфигурации и текст ошибки.\n5. Перед исправлением создайте проверенную резервную копию.'],
-   ['CryptoPro','CryptoPro CSP — сертификат не отображается','1. Проверьте версию CSP и лицензию.\n2. Откройте Сервис → Просмотреть сертификаты в контейнере.\n3. Проверьте доступность контейнера и срок сертификата.\n4. Проверьте цепочку доверия, браузер и расширение.\n5. Запишите код ошибки. Не отправляйте закрытый ключ и PIN токена.'],
-   ['СБИС','СБИС — не удаётся подписать документ','1. Проверьте организацию и учётную запись.\n2. Проверьте сертификат и CryptoPro.\n3. Проверьте срок сертификата и полномочия подписанта.\n4. Проверьте обязательные поля, дату и сеть.\n5. Сохраните протокол и текст ошибки.'],
-   ['ФРМО','ФРМО — ошибки доступа и заполнения','1. Уточните раздел и операцию.\n2. Проверьте браузер, учётную запись, роль и права.\n3. Проверьте обязательные поля, даты и справочники.\n4. Зафиксируйте текст ошибки. Не публикуйте персональные данные пациентов и сотрудников.'],
-   ['ФРМР','ФРМР — проблемы с должностями','1. Проверьте карточку работника и организацию.\n2. Уточните основную должность и совместительство.\n3. Проверьте даты начала и окончания.\n4. Сверьте тип должности с доступными значениями текущей версии.\n5. Если нужного типа нет, не выбирайте неверный вариант — обратитесь к поддержке.'],
-   ['Контур','Контур — ошибки входа и подписи','1. Проверьте сервис и организацию.\n2. Проверьте срок сертификата и наличие ключа.\n3. Проверьте CryptoPro, браузер и расширение.\n4. Проверьте дату и время.\n5. Сохраните точный текст ошибки. Не отправляйте закрытый ключ и коды подтверждения.'],
-   ['Сочетания клавиш','Windows — основные сочетания','Win+E — Проводник\nWin+R — Выполнить\nWin+I — Параметры\nWin+D — рабочий стол\nWin+L — блокировка\nAlt+Tab — переключение окон\nCtrl+Shift+Esc — Диспетчер задач\nWin+Shift+S — фрагмент экрана\nWin+P — режим вывода\nCtrl+C / Ctrl+V / Ctrl+X — копировать / вставить / вырезать\nCtrl+Z — отмена\nF2 — переименовать'],
-   ['Сочетания клавиш','Браузеры — полезные сочетания','Ctrl+L — адресная строка\nCtrl+T — новая вкладка\nCtrl+W — закрыть вкладку\nCtrl+Shift+T — восстановить вкладку\nCtrl+H — история\nCtrl+J — загрузки\nCtrl+F — поиск на странице\nCtrl+плюс/минус — масштаб\nCtrl+0 — 100%\nF5 — обновить страницу'],
-   ['Сетевые проблемы','Нет доступа к SMB-папке','1. Проверьте IP и подсеть.\n2. Проверьте доступность сервера по имени и IP.\n3. Откройте UNC-путь \\\\\\\\СЕРВЕР\\\\ПАПКА.\n4. Проверьте права общего доступа и NTFS.\n5. Проверьте TCP 445 и сохранённые учётные данные. Не отключайте брандмауэр полностью и не включайте SMB1 без необходимости.'],
-   ['Принтеры и сканеры','Принтер виден, но не печатает','1. Проверьте принтер по умолчанию и режим «Работать автономно».\n2. Очистите зависшую очередь.\n3. Перезапустите службу Диспетчер печати.\n4. Проверьте IP и TCP/IP-порт.\n5. Проверьте драйвер точной модели.\n6. Распечатайте тестовую страницу.'],
-   ['Microsoft Office','Office — документ не открывается','1. Создайте копию файла.\n2. Проверьте права чтения и блокировку файла.\n3. Используйте Файл → Открыть → Обзор → Открыть и восстановить, если команда доступна.\n4. Запустите приложение в безопасном режиме.\n5. При необходимости выполните восстановление Office.']
-  ]; for(final s in seeds){await d.insert('knowledge_guides',{'category':s[0],'title':s[1],'body':s[2],'summary':'Стартовая инструкция — дополните под вашу версию программы.','shortcuts':'','images':'[]','updated_at':DateTime.now().toIso8601String()});}}
+  // Пустая база остаётся пустой: неподтверждённые инструкции не создаём автоматически.
+
   rows=await d.query('knowledge_guides',orderBy:'category,title'); if(mounted)setState(()=>loading=false);
  }
  List<Map<String,Object?>> get filtered {final q=search.text.toLowerCase();return rows.where((r)=>(category=='Все разделы'||r['category']==category)&&((r['category']??'').toString()+' '+(r['title']??'').toString()+' '+(r['summary']??'').toString()+' '+(r['body']??'').toString()+' '+(r['shortcuts']??'').toString()).toLowerCase().contains(q)).toList();}
  List<Map<String,dynamic>> images(Map<String,Object?> r){try{return List<Map<String,dynamic>>.from(jsonDecode((r['images']??'[]').toString()));}catch(_){return [];}}
+ List<Map<String,dynamic>> attachments(Map<String,Object?> r){try{return List<Map<String,dynamic>>.from(jsonDecode((r['attachments']??'[]').toString()));}catch(_){return [];}}
+ Future<void> openAttachment(Map<String,dynamic> a) async {
+  final path=(a['path']??'').toString();final f=File(path);
+  if(!await f.exists()){msg('Локальный файл не найден. Возможно, он не попал в резервную копию.');return;}
+  await SharePlus.instance.share(ShareParams(files:[XFile(f.path)],text:(a['name']??p.basename(path)).toString()));
+ }
  Future<void> edit([Map<String,Object?>? old])async{
-  final title=TextEditingController(text:(old?['title']??'').toString()),summary=TextEditingController(text:(old?['summary']??'').toString()),body=TextEditingController(text:(old?['body']??'').toString()),shortcuts=TextEditingController(text:(old?['shortcuts']??'').toString()),sourceUrl=TextEditingController(text:(old?['source_url']??'').toString());
+  final title=TextEditingController(text:(old?['title']??'').toString()),summary=TextEditingController(text:(old?['summary']??'').toString()),body=TextEditingController(text:(old?['body']??'').toString()),shortcuts=TextEditingController(text:(old?['shortcuts']??'').toString()),sourceUrl=TextEditingController(text:(old?['source_url']??'').toString()),sourceName=TextEditingController(text:(old?['source_name']??'').toString()),sourceChecked=TextEditingController(text:(old?['source_checked_at']??'').toString()),guideVersion=TextEditingController(text:(old?['guide_version']??'').toString());
   final catController=TextEditingController(text:(old?['category']??cats.first).toString());final pics=old==null?<Map<String,dynamic>>[]:images(old);
+  final files=<Map<String,dynamic>>[];
+  if(old!=null){try{files.addAll(List<Map<String,dynamic>>.from(jsonDecode((old['attachments']??'[]').toString())));}catch(_){}}
   final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh)=>AlertDialog(title:Text(old==null?'Новая инструкция':'Редактировать'),
    content:SizedBox(width:560,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
     TextField(controller:catController,decoration:const InputDecoration(labelText:'Категория',hintText:'Можно указать собственную категорию')),
@@ -68,12 +68,27 @@ class _KnowledgeHubPageState extends State<KnowledgeHubPage> {
     TextField(controller:body,minLines:5,maxLines:12,decoration:const InputDecoration(labelText:'Пошаговая инструкция',border:OutlineInputBorder())),
     TextField(controller:shortcuts,minLines:2,maxLines:6,decoration:const InputDecoration(labelText:'Сочетания клавиш',border:OutlineInputBorder())),
     TextField(controller:sourceUrl,decoration:const InputDecoration(labelText:'Ссылка на первоисточник',hintText:'https://...',border:OutlineInputBorder()),keyboardType:TextInputType.url),
+    TextField(controller:sourceName,decoration:const InputDecoration(labelText:'Название официального источника')),
+    TextField(controller:sourceChecked,decoration:const InputDecoration(labelText:'Дата проверки источника',hintText:'ГГГГ-ММ-ДД')),
+    TextField(controller:guideVersion,decoration:const InputDecoration(labelText:'Версия инструкции / программы')),
+    Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:()async{
+      final picked=await FilePicker.platform.pickFiles(type:FileType.any,allowMultiple:true,withData:true);
+      if(picked==null)return;
+      final dir=await getApplicationDocumentsDirectory();final folder=Directory(p.join(dir.path,'knowledge_attachments'));await folder.create(recursive:true);
+      for(final f in picked.files){final bytes=f.bytes??(f.path==null?null:await File(f.path!).readAsBytes());if(bytes==null)continue;
+        final safe=p.basename(f.name).replaceAll(RegExp(r'[^A-Za-zА-Яа-я0-9._-]+'),'_');
+        final dest=File(p.join(folder.path,DateTime.now().microsecondsSinceEpoch.toString()+'_'+safe));
+        await dest.writeAsBytes(bytes,flush:true);
+        files.add({'path':dest.path,'name':f.name,'size':bytes.length,'extension':p.extension(f.name).toLowerCase(),'source':'imported'});
+      }refresh((){});
+    },icon:const Icon(Icons.attach_file),label:Text('Добавить PDF / DOC / другие файлы ('+files.length.toString()+')'))),
+    ...files.asMap().entries.map((e)=>ListTile(title:Text((e.value['name']??'Файл').toString()),subtitle:Text('${e.value['size']??0} байт · локально'),trailing:IconButton(icon:const Icon(Icons.delete),onPressed:()=>refresh(()=>files.removeAt(e.key))))),
     Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:()async{final picked=await FilePicker.platform.pickFiles(type:FileType.image,allowMultiple:true,withData:true);if(picked==null)return;final dir=await getApplicationDocumentsDirectory();final folder=Directory(p.join(dir.path,'knowledge_images'));await folder.create(recursive:true);for(final f in picked.files){final b=f.bytes??(f.path==null?null:await File(f.path!).readAsBytes());if(b==null)continue;final dest=File(p.join(folder.path,DateTime.now().microsecondsSinceEpoch.toString()+'_'+p.basename(f.name)));await dest.writeAsBytes(b,flush:true);pics.add({'path':dest.path,'data':base64Encode(b),'caption':f.name,'hint':''});}refresh((){});},icon:const Icon(Icons.add_photo_alternate),label:Text('Добавить скриншоты ('+pics.length.toString()+')'))),
     ...pics.asMap().entries.map((e)=>ListTile(title:Text(p.basename(e.value['path']??'')),subtitle:Text((e.value['hint']??'').toString()),onTap:()async{final h=TextEditingController(text:(e.value['hint']??'').toString());final c=TextEditingController(text:(e.value['caption']??'').toString());await showDialog<void>(context:ctx,builder:(d)=>AlertDialog(title:const Text('Подпись скриншота'),content:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:c,decoration:const InputDecoration(labelText:'Подпись')),TextField(controller:h,decoration:const InputDecoration(labelText:'Куда нажать / что выделено'))]),actions:[FilledButton(onPressed:(){pics[e.key]['caption']=c.text;pics[e.key]['hint']=h.text;Navigator.pop(d);refresh((){});},child:const Text('Сохранить'))]));},trailing:IconButton(icon:const Icon(Icons.delete),onPressed:()=>refresh(()=>pics.removeAt(e.key))))),
     const Text('Изображения открываются с увеличением. Для стрелок и рамок прикрепляйте заранее размеченный скриншот; поле «Куда нажать» попадёт в инструкцию и PDF.',style:TextStyle(fontSize:12))
    ]))),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Отмена')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Сохранить'))])));
-  if(ok==true&&title.text.trim().isNotEmpty){final d=await db;final data={'category':(catController.text.trim().isEmpty?'Другое':catController.text.trim()),'title':title.text.trim(),'summary':summary.text.trim(),'body':body.text.trim(),'shortcuts':shortcuts.text.trim(),'images':jsonEncode(pics),'source_url':sourceUrl.text.trim(),'updated_at':DateTime.now().toIso8601String()};if(old==null){await d.insert('knowledge_guides',data);}else{await d.update('knowledge_guides',data,where:'id=?',whereArgs:[old['id']]);}await load();}
-  title.dispose();summary.dispose();body.dispose();shortcuts.dispose();sourceUrl.dispose();catController.dispose();
+  if(ok==true&&title.text.trim().isNotEmpty){final d=await db;final data={'category':(catController.text.trim().isEmpty?'Другое':catController.text.trim()),'title':title.text.trim(),'summary':summary.text.trim(),'body':body.text.trim(),'shortcuts':shortcuts.text.trim(),'images':jsonEncode(pics),'source_url':sourceUrl.text.trim(),'source_name':sourceName.text.trim(),'source_checked_at':sourceChecked.text.trim(),'guide_version':guideVersion.text.trim(),'attachments':jsonEncode(files),'updated_at':DateTime.now().toIso8601String()};if(old==null){await d.insert('knowledge_guides',data);}else{await d.update('knowledge_guides',data,where:'id=?',whereArgs:[old['id']]);}await load();}
+  title.dispose();summary.dispose();body.dispose();shortcuts.dispose();sourceUrl.dispose();sourceName.dispose();sourceChecked.dispose();guideVersion.dispose();catController.dispose();
  }
  Future<void> remove(Map<String,Object?> r)async{final yes=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Удалить инструкцию?'),content:Text(r['title'].toString()),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Отмена')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Удалить'))]));if(yes==true){await(await db).delete('knowledge_guides',where:'id=?',whereArgs:[r['id']]);await load();}}
  Future<Uint8List> pdf(Map<String,Object?> r)async{final fd=await rootBundle.load('assets/fonts/DejaVuSans.ttf');final font=pw.Font.ttf(fd);final doc=pw.Document();final content=<pw.Widget>[pw.Text(r['title'].toString(),style:pw.TextStyle(font:font,fontSize:19,fontWeight:pw.FontWeight.bold)),pw.SizedBox(height:8),pw.Text('Раздел: '+r['category'].toString(),style:pw.TextStyle(font:font,fontSize:10)),if((r['source_url']??'').toString().isNotEmpty)pw.Text('Источник: '+r['source_url'].toString(),style:pw.TextStyle(font:font,fontSize:9)),pw.Divider()];for(final line in (r['body']??'').toString().split('\n')){content.add(pw.Padding(padding:const pw.EdgeInsets.only(bottom:6),child:pw.Text(line,style:pw.TextStyle(font:font,fontSize:10))));}final keys=(r['shortcuts']??'').toString();if(keys.isNotEmpty){content.add(pw.Text('Сочетания клавиш',style:pw.TextStyle(font:font,fontSize:14,fontWeight:pw.FontWeight.bold)));for(final line in keys.split('\n')){content.add(pw.Text(line,style:pw.TextStyle(font:font,fontSize:10)));}}for(final im in images(r)){final f=File(im['path']);if(im['data']==null&&!(await f.exists()))continue;content.addAll([pw.SizedBox(height:12),pw.Text((im['caption']??'').toString(),style:pw.TextStyle(font:font,fontSize:11)),if((im['hint']??'').toString().isNotEmpty)pw.Text('Куда нажать: '+im['hint'].toString(),style:pw.TextStyle(font:font,fontSize:10,color:PdfColors.blue800)),pw.Image(pw.MemoryImage(im['data']!=null?base64Decode(im['data']):await f.readAsBytes()),height:300,fit:pw.BoxFit.contain)]);}doc.addPage(pw.MultiPage(pageFormat:PdfPageFormat.a4,theme:pw.ThemeData.withFont(base:font),header:(c)=>pw.Align(alignment:pw.Alignment.centerRight,child:pw.Text('IT-Мастер · База знаний',style:pw.TextStyle(font:font,fontSize:8))),footer:(c)=>pw.Center(child:pw.Text('Страница '+c.pageNumber.toString(),style:pw.TextStyle(font:font,fontSize:8))),build:(_)=>content));return Uint8List.fromList(await doc.save());}
@@ -144,6 +159,8 @@ class _KnowledgeHubPageState extends State<KnowledgeHubPage> {
                 },
               ),
             )),
+          if ((r['source_name']??'').toString().isNotEmpty || (r['source_checked_at']??'').toString().isNotEmpty || (r['guide_version']??'').toString().isNotEmpty)
+            Card(child: ListTile(leading:const Icon(Icons.verified_outlined),title:Text((r['source_name']??'Источник не указан').toString()),subtitle:Text('Проверено: ${r['source_checked_at']??'не указано'} · Версия: ${r['guide_version']??'не указана'}'))),
           const Divider(),
           ...(r['body'] ?? '').toString().split('\\n').map((line) => Padding(
             padding: const EdgeInsets.only(bottom: 8), child: Text(line),
@@ -153,6 +170,10 @@ class _KnowledgeHubPageState extends State<KnowledgeHubPage> {
             ...((r['shortcuts'] ?? '').toString().split('\\n').map((line) => Card(
               child: Padding(padding: const EdgeInsets.all(8), child: Text(line)),
             ))),
+          ],
+          if (attachments(r).isNotEmpty) ...[
+            Text('Локальные документы',style:Theme.of(context).textTheme.titleLarge),
+            ...attachments(r).map((a)=>Card(child:ListTile(leading:const Icon(Icons.description_outlined),title:Text((a['name']??'Документ').toString()),subtitle:const Text('Сохранён на устройстве · доступен без интернета'),trailing:IconButton(icon:const Icon(Icons.share),onPressed:()=>openAttachment(a)),onTap:()=>openAttachment(a)))),
           ],
           ...images(r).map((im) => Card(
             child: InkWell(
