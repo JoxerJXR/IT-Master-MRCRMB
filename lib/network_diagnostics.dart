@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:network_info_plus/network_info_plus.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 class NetworkDiagnosticsPage extends StatefulWidget {
   const NetworkDiagnosticsPage({super.key});
@@ -56,6 +58,7 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
       _networkError = null;
     });
     try {
+      await Permission.locationWhenInUse.request();
       final values = await Future.wait<String?>([
         _networkInfo.getWifiIP(),
         _networkInfo.getWifiGatewayIP(),
@@ -100,7 +103,7 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
   Future<void> _loadSavedCredential() async {
     final ssid = _ssid;
     if (ssid == null) return;
-    final key = 'network_wifi_password_${ssid.hashCode}';
+    final key = 'network_wifi_password_${base64Url.encode(utf8.encode(ssid))}';
     final value = await _secureStorage.read(key: key);
     if (!mounted) return;
     setState(() {
@@ -164,15 +167,17 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
 
   Future<_NetworkNode?> _probe(String address) async {
     final openPorts = <int>[];
-    for (final port in _ports) {
+    final checks = await Future.wait(_ports.map((port) async {
       try {
-        final socket = await Socket.connect(address, port, timeout: const Duration(milliseconds: 450));
+        final socket = await Socket.connect(address, port, timeout: const Duration(milliseconds: 650));
         socket.destroy();
-        openPorts.add(port);
+        return port;
       } catch (_) {
         // Closed or filtered ports do not prove that the host is offline.
+        return null;
       }
-    }
+    }));
+    openPorts.addAll(checks.whereType<int>());
     if (openPorts.isEmpty) return null;
     String? name;
     try {
@@ -232,7 +237,7 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
       found.addAll(results.whereType<_NetworkNode>());
       if (!mounted) return;
       setState(() {
-        _completed = (i + batch.length).clamp(0, targets.length);
+        _completed = (i + batch.length).clamp(0, targets.length).toInt();
         _nodes = _mergeNodes(found);
       });
     }
@@ -333,7 +338,7 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
                 ),
                 if (_scanning) ...[
                   const SizedBox(height: 8),
-                  LinearProgressIndicator(value: _mask == null ? null : (_completed / (_networkHosts(_ip!, _mask!).length).clamp(1, 1022))),
+                  const LinearProgressIndicator(),
                   const SizedBox(height: 4),
                   Text('Проверено $_completed адресов', textAlign: TextAlign.center),
                 ],
