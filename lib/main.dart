@@ -2,7 +2,6 @@ import 'cartridges.dart';
 import 'revision.dart';
 import 'requests.dart';
 import 'equipment.dart';
-import 'knowledge_base.dart';
 import 'knowledge_hub.dart';
 import 'private_notes.dart';
 import 'app_info.dart';
