@@ -14,6 +14,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:sqflite/sqflite.dart';
 import 'cartridges.dart';
 import 'knowledge_base.dart';
+import 'knowledge_content.dart';
 
 class KnowledgeHubPage extends StatefulWidget {
  const KnowledgeHubPage({super.key});
@@ -42,17 +43,17 @@ class _KnowledgeHubPageState extends State<KnowledgeHubPage> {
 
  static const Map<String,Map<String,String>> officialSources={
  'Windows 10/11':{'name':'Microsoft Learn — Windows','url':'https://learn.microsoft.com/ru-ru/windows'},
- 'Astra Linux':{'name':'Astra Linux — документация','url':'https://astra.ru/info/documents/'},
- 'Витакор':{'name':'Vitacore Wiki','url':'https://wiki.vitacore.ru/'},
- 'Программы СФР':{'name':'Социальный фонд России — ПО для работодателей','url':'https://sfr.gov.ru/employers/general_information/software'},
+ 'Astra Linux':{'name':'Astra Linux — руководства пользователя','url':'https://registry.astralinux.ru/manuals/'},
+ 'Витакор':{'name':'Vitacore Wiki — руководство АРМ врача','url':'https://wiki.vitacore.ru/pages/viewpage.action?pageId=505250578'},
+ 'Программы СФР':{'name':'СФР — ПО проверки документов страхователей','url':'https://sfr.gov.ru/employers/general_information/software/software'},
  '1С':{'name':'1С: Зарплата и кадры государственного учреждения','url':'https://its.1c.ru/db/statehrmdoc/content/2/hdoc'},
  'CryptoPro':{'name':'КриптоПро CSP','url':'https://cryptopro.ru/products/csp'},
- 'СБИС':{'name':'СБИС — справка','url':'https://sbis.ru/help'},
+ 'СБИС':{'name':'Saby/СБИС — официальная справка','url':'https://saby.ru/help/'},
  'ФРМО':{'name':'ЕГИСЗ — руководство пользователя ФРМО','url':'https://portal.egisz.rosminzdrav.ru/materials/423'},
  'ФРМР':{'name':'ЕГИСЗ — руководство пользователя ФРМР','url':'https://portal.egisz.rosminzdrav.ru/materials/425'},
  'Контур':{'name':'Контур — база знаний','url':'https://support.kontur.ru/'},
- 'Сетевые проблемы':{'name':'Microsoft — устранение сетевых проблем Windows','url':'https://support.microsoft.com/ru-ru/windows/experience/connectivity-networking/fix-wi-fi-connection-issues-in-windows'},
- 'Принтеры и сканеры':{'name':'Pantum — руководства и поддержка','url':'https://www.pantum.ru/service-and-support/manual/'},
+ 'Сетевые проблемы':{'name':'Microsoft Learn — руководство по сетям Windows Server','url':'https://learn.microsoft.com/ru-ru/windows-server/networking/core-network-guide/core-network-guide-windows-server'},
+ 'Принтеры и сканеры':{'name':'Pantum — руководства; Canon — официальный портал','url':'https://www.pantum.ru/service-and-support/manual/'},
  'Microsoft Office':{'name':'Microsoft 365 — справка и обучение','url':'https://support.microsoft.com/ru-ru/microsoft-365/'},
  'Сочетания клавиш':{'name':'Microsoft — сочетания клавиш Windows','url':'https://support.microsoft.com/ru-ru/accessibility/windows/keyboard-shortcuts-in-windows'},
  'Другое':{'name':'Microsoft Support — справочный портал','url':'https://support.microsoft.com/ru-ru'}
@@ -99,6 +100,22 @@ class _KnowledgeHubPageState extends State<KnowledgeHubPage> {
         'source_name':entry.value['name'],
         'source_checked_at':'2026-12-10',
         'guide_version':'Справочная карточка 1.0',
+        'updated_at':DateTime.now().toIso8601String()
+      });
+    }
+  }
+
+
+  // Локальный комплект стартовых инструкций. Добавляем только отсутствующие карточки,
+  // не перезаписывая пользовательские правки при каждом открытии базы.
+  for(final guide in KnowledgeOfflineContent.guides){
+    final exists=await d.query('knowledge_guides',columns:['id'],where:'category=? AND title=?',whereArgs:[guide['category'],guide['title']],limit:1);
+    if(exists.isEmpty){
+      await d.insert('knowledge_guides',{
+        ...guide,
+        'shortcuts':'',
+        'images':'[]',
+        'attachments':'[]',
         'updated_at':DateTime.now().toIso8601String()
       });
     }
