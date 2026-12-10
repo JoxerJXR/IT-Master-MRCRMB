@@ -85,6 +85,8 @@ class _KnowledgeHubPageState extends State<KnowledgeHubPage> {
   // Для каждого раздела создаётся карточка официального источника с FAQ.
   // Она честно помечена как справочная: полноценные пошаговые офлайн-руководства добавляются отдельно.
   for(final entry in officialSources.entries){
+    await d.update('knowledge_guides',{'source_url':entry.value['url'],'source_name':entry.value['name'],'source_checked_at':'2026-12-10'},where:'category=? AND (source_url IS NULL OR source_url = ?)',whereArgs:[entry.key,'']);
+    await d.update('knowledge_guides',{'faq':suggestedFaq(entry.key)},where:'category=? AND (faq IS NULL OR faq = ?)',whereArgs:[entry.key,'']);
     final count=await d.rawQuery('SELECT COUNT(*) AS n FROM knowledge_guides WHERE category=?',[entry.key]);
     if((count.first['n'] as int? ?? 0)==0){
       await d.insert('knowledge_guides',{
