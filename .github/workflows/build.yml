@@ -142,6 +142,7 @@ jobs:
       - name: Configure Android network permissions
         run: |
           sed -i '/<manifest /a\    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />' android/app/src/main/AndroidManifest.xml
+          sed -i 's/<application /<application android:usesCleartextTraffic="true" /' android/app/src/main/AndroidManifest.xml
 
       - name: Configure Android biometric authentication
         run: |
@@ -197,7 +198,7 @@ jobs:
           flutter build apk --release \
             --build-name=2.2.0 \
             --build-number=${{ github.run_number }} \
-            --dart-define=APP_VERSION=2.1.1+${{ github.run_number }}
+            --dart-define=APP_VERSION=2.2.0+${{ github.run_number }}
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
