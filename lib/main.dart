@@ -6,6 +6,7 @@ import 'knowledge_hub.dart';
 import 'private_notes.dart';
 import 'app_info.dart';
 import 'tools_pages.dart';
+import 'network_diagnostics.dart';
 import 'global_search.dart';
 import 'work_center.dart';
 import 'biometric_auth.dart';
@@ -595,7 +596,7 @@ class MorePage extends StatelessWidget {
         _tile(context, icon: Icons.inventory_2_outlined, title: 'Расходные материалы',
           subtitle: 'Остатки, поступление, выдача и история', page: const ConsumablesPage()),
         _tile(context, icon: Icons.network_check_rounded, title: 'Проверка сети',
-          subtitle: 'DNS, TCP-порты и локальные IP-адреса', page: const NetworkToolsPage()),
+          subtitle: 'DNS, TCP-порты и локальные IP-адреса', page: const NetworkDiagnosticsPage()),
         _tile(context, icon: Icons.bar_chart_rounded, title: 'Отчёты',
           subtitle: 'Статистика и экспорт в Excel, PDF и CSV', page: const ReportsPage()),
         _tile(context, icon: Icons.backup_outlined, title: 'Резервная копия',
