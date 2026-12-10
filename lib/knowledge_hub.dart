@@ -231,7 +231,7 @@ class _KnowledgeHubPageState extends State<KnowledgeHubPage> {
           )),
           if ((r['faq'] ?? '').toString().trim().isNotEmpty) ...[
             Text('Частые вопросы и ответы', style: Theme.of(context).textTheme.titleLarge),
-            ...((r['faq'] ?? '').toString().split('\\\\n').map((line) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(line)))),
+            ...((r['faq'] ?? '').toString().split('\\n').map((line) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(line)))),
           ],
           if ((r['shortcuts'] ?? '').toString().isNotEmpty) ...[
             Text('Сочетания клавиш', style: Theme.of(context).textTheme.titleLarge),
