@@ -10,6 +10,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:sqflite/sqflite.dart';
 import 'cartridges.dart';
 import 'knowledge_base.dart';
@@ -27,7 +28,15 @@ class _KnowledgeHubPageState extends State<KnowledgeHubPage> {
  void msg(String s){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));}
  Future<void> load() async {
   setState(()=>loading=true); final d=await db;
-  await d.execute('''CREATE TABLE IF NOT EXISTS knowledge_guides(id INTEGER PRIMARY KEY AUTOINCREMENT,category TEXT NOT NULL,title TEXT NOT NULL,summary TEXT NOT NULL DEFAULT '',body TEXT NOT NULL DEFAULT '',shortcuts TEXT NOT NULL DEFAULT '',images TEXT NOT NULL DEFAULT '[]',updated_at TEXT NOT NULL)''');
+  await d.execute('''CREATE TABLE IF NOT EXISTS knowledge_guides(id INTEGER PRIMARY KEY AUTOINCREMENT,category TEXT NOT NULL,title TEXT NOT NULL,summary TEXT NOT NULL DEFAULT '',body TEXT NOT NULL DEFAULT '',shortcuts TEXT NOT NULL DEFAULT '',images TEXT NOT NULL DEFAULT '[]',source_url TEXT NOT NULL DEFAULT '',updated_at TEXT NOT NULL)''');
+  try { await d.execute("ALTER TABLE knowledge_guides ADD COLUMN source_url TEXT NOT NULL DEFAULT ''"); } catch (_) { /* already migrated */ }
+  await d.update('knowledge_guides', {
+    'title': 'Витакор — официальная база знаний',
+    'summary': 'Источник официальной документации. Офлайн-материалы добавляются в приложение отдельно.',
+    'body': 'Официальная база знаний Vitacore доступна по ссылке ниже. Содержимое веб-сайта не считается офлайн-инструкцией: чтобы материал был доступен без интернета, его необходимо сохранить в IT-Мастере как отдельную локальную инструкцию с текстом и изображениями.\n\nВ этом разделе будут размещаться проверенные пошаговые руководства по конкретным операциям Витакор. Общие диагностические чек-листы не заменяют такие руководства.',
+    'source_url': 'https://wiki.vitacore.ru/',
+    'updated_at': DateTime.now().toIso8601String(),
+  }, where: "category = ? AND title LIKE ?", whereArgs: ['Витакор', '%первичная проверка%']);
   final n=Sqflite.firstIntValue(await d.rawQuery('SELECT COUNT(*) FROM knowledge_guides'))??0;
   if(n==0){final seeds=[
    ['Astra Linux','Astra Linux — первичная диагностика','1. Уточните редакцию и версию.\n2. Проверьте питание, сеть, IP, маску, шлюз и DNS.\n3. Проверьте доступность сервера.\n4. Проверьте дату и время.\n5. Запишите точный текст ошибки. Не меняйте системные политики без согласования.'],
@@ -50,7 +59,7 @@ class _KnowledgeHubPageState extends State<KnowledgeHubPage> {
  List<Map<String,Object?>> get filtered {final q=search.text.toLowerCase();return rows.where((r)=>(category=='Все разделы'||r['category']==category)&&((r['category']??'').toString()+' '+(r['title']??'').toString()+' '+(r['summary']??'').toString()+' '+(r['body']??'').toString()+' '+(r['shortcuts']??'').toString()).toLowerCase().contains(q)).toList();}
  List<Map<String,dynamic>> images(Map<String,Object?> r){try{return List<Map<String,dynamic>>.from(jsonDecode((r['images']??'[]').toString()));}catch(_){return [];}}
  Future<void> edit([Map<String,Object?>? old])async{
-  final title=TextEditingController(text:(old?['title']??'').toString()),summary=TextEditingController(text:(old?['summary']??'').toString()),body=TextEditingController(text:(old?['body']??'').toString()),shortcuts=TextEditingController(text:(old?['shortcuts']??'').toString());
+  final title=TextEditingController(text:(old?['title']??'').toString()),summary=TextEditingController(text:(old?['summary']??'').toString()),body=TextEditingController(text:(old?['body']??'').toString()),shortcuts=TextEditingController(text:(old?['shortcuts']??'').toString()),sourceUrl=TextEditingController(text:(old?['source_url']??'').toString());
   final catController=TextEditingController(text:(old?['category']??cats.first).toString());final pics=old==null?<Map<String,dynamic>>[]:images(old);
   final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh)=>AlertDialog(title:Text(old==null?'Новая инструкция':'Редактировать'),
    content:SizedBox(width:560,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
@@ -58,15 +67,16 @@ class _KnowledgeHubPageState extends State<KnowledgeHubPage> {
     TextField(controller:title,decoration:const InputDecoration(labelText:'Название')),TextField(controller:summary,decoration:const InputDecoration(labelText:'Краткое описание')),
     TextField(controller:body,minLines:5,maxLines:12,decoration:const InputDecoration(labelText:'Пошаговая инструкция',border:OutlineInputBorder())),
     TextField(controller:shortcuts,minLines:2,maxLines:6,decoration:const InputDecoration(labelText:'Сочетания клавиш',border:OutlineInputBorder())),
+    TextField(controller:sourceUrl,decoration:const InputDecoration(labelText:'Ссылка на первоисточник',hintText:'https://...',border:OutlineInputBorder()),keyboardType:TextInputType.url),
     Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:()async{final picked=await FilePicker.platform.pickFiles(type:FileType.image,allowMultiple:true,withData:true);if(picked==null)return;final dir=await getApplicationDocumentsDirectory();final folder=Directory(p.join(dir.path,'knowledge_images'));await folder.create(recursive:true);for(final f in picked.files){final b=f.bytes??(f.path==null?null:await File(f.path!).readAsBytes());if(b==null)continue;final dest=File(p.join(folder.path,DateTime.now().microsecondsSinceEpoch.toString()+'_'+p.basename(f.name)));await dest.writeAsBytes(b,flush:true);pics.add({'path':dest.path,'data':base64Encode(b),'caption':f.name,'hint':''});}refresh((){});},icon:const Icon(Icons.add_photo_alternate),label:Text('Добавить скриншоты ('+pics.length.toString()+')'))),
     ...pics.asMap().entries.map((e)=>ListTile(title:Text(p.basename(e.value['path']??'')),subtitle:Text((e.value['hint']??'').toString()),onTap:()async{final h=TextEditingController(text:(e.value['hint']??'').toString());final c=TextEditingController(text:(e.value['caption']??'').toString());await showDialog<void>(context:ctx,builder:(d)=>AlertDialog(title:const Text('Подпись скриншота'),content:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:c,decoration:const InputDecoration(labelText:'Подпись')),TextField(controller:h,decoration:const InputDecoration(labelText:'Куда нажать / что выделено'))]),actions:[FilledButton(onPressed:(){pics[e.key]['caption']=c.text;pics[e.key]['hint']=h.text;Navigator.pop(d);refresh((){});},child:const Text('Сохранить'))]));},trailing:IconButton(icon:const Icon(Icons.delete),onPressed:()=>refresh(()=>pics.removeAt(e.key))))),
     const Text('Изображения открываются с увеличением. Для стрелок и рамок прикрепляйте заранее размеченный скриншот; поле «Куда нажать» попадёт в инструкцию и PDF.',style:TextStyle(fontSize:12))
    ]))),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Отмена')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Сохранить'))])));
-  if(ok==true&&title.text.trim().isNotEmpty){final d=await db;final data={'category':(catController.text.trim().isEmpty?'Другое':catController.text.trim()),'title':title.text.trim(),'summary':summary.text.trim(),'body':body.text.trim(),'shortcuts':shortcuts.text.trim(),'images':jsonEncode(pics),'updated_at':DateTime.now().toIso8601String()};if(old==null){await d.insert('knowledge_guides',data);}else{await d.update('knowledge_guides',data,where:'id=?',whereArgs:[old['id']]);}await load();}
-  title.dispose();summary.dispose();body.dispose();shortcuts.dispose();catController.dispose();
+  if(ok==true&&title.text.trim().isNotEmpty){final d=await db;final data={'category':(catController.text.trim().isEmpty?'Другое':catController.text.trim()),'title':title.text.trim(),'summary':summary.text.trim(),'body':body.text.trim(),'shortcuts':shortcuts.text.trim(),'images':jsonEncode(pics),'source_url':sourceUrl.text.trim(),'updated_at':DateTime.now().toIso8601String()};if(old==null){await d.insert('knowledge_guides',data);}else{await d.update('knowledge_guides',data,where:'id=?',whereArgs:[old['id']]);}await load();}
+  title.dispose();summary.dispose();body.dispose();shortcuts.dispose();sourceUrl.dispose();catController.dispose();
  }
  Future<void> remove(Map<String,Object?> r)async{final yes=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Удалить инструкцию?'),content:Text(r['title'].toString()),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Отмена')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Удалить'))]));if(yes==true){await(await db).delete('knowledge_guides',where:'id=?',whereArgs:[r['id']]);await load();}}
- Future<Uint8List> pdf(Map<String,Object?> r)async{final fd=await rootBundle.load('assets/fonts/DejaVuSans.ttf');final font=pw.Font.ttf(fd);final doc=pw.Document();final content=<pw.Widget>[pw.Text(r['title'].toString(),style:pw.TextStyle(font:font,fontSize:19,fontWeight:pw.FontWeight.bold)),pw.SizedBox(height:8),pw.Text('Раздел: '+r['category'].toString(),style:pw.TextStyle(font:font,fontSize:10)),pw.Divider()];for(final line in (r['body']??'').toString().split('\n')){content.add(pw.Padding(padding:const pw.EdgeInsets.only(bottom:6),child:pw.Text(line,style:pw.TextStyle(font:font,fontSize:10))));}final keys=(r['shortcuts']??'').toString();if(keys.isNotEmpty){content.add(pw.Text('Сочетания клавиш',style:pw.TextStyle(font:font,fontSize:14,fontWeight:pw.FontWeight.bold)));for(final line in keys.split('\n')){content.add(pw.Text(line,style:pw.TextStyle(font:font,fontSize:10)));}}for(final im in images(r)){final f=File(im['path']);if(im['data']==null&&!(await f.exists()))continue;content.addAll([pw.SizedBox(height:12),pw.Text((im['caption']??'').toString(),style:pw.TextStyle(font:font,fontSize:11)),if((im['hint']??'').toString().isNotEmpty)pw.Text('Куда нажать: '+im['hint'].toString(),style:pw.TextStyle(font:font,fontSize:10,color:PdfColors.blue800)),pw.Image(pw.MemoryImage(im['data']!=null?base64Decode(im['data']):await f.readAsBytes()),height:300,fit:pw.BoxFit.contain)]);}doc.addPage(pw.MultiPage(pageFormat:PdfPageFormat.a4,theme:pw.ThemeData.withFont(base:font),header:(c)=>pw.Align(alignment:pw.Alignment.centerRight,child:pw.Text('IT-Мастер · База знаний',style:pw.TextStyle(font:font,fontSize:8))),footer:(c)=>pw.Center(child:pw.Text('Страница '+c.pageNumber.toString(),style:pw.TextStyle(font:font,fontSize:8))),build:(_)=>content));return Uint8List.fromList(await doc.save());}
+ Future<Uint8List> pdf(Map<String,Object?> r)async{final fd=await rootBundle.load('assets/fonts/DejaVuSans.ttf');final font=pw.Font.ttf(fd);final doc=pw.Document();final content=<pw.Widget>[pw.Text(r['title'].toString(),style:pw.TextStyle(font:font,fontSize:19,fontWeight:pw.FontWeight.bold)),pw.SizedBox(height:8),pw.Text('Раздел: '+r['category'].toString(),style:pw.TextStyle(font:font,fontSize:10)),if((r['source_url']??'').toString().isNotEmpty)pw.Text('Источник: '+r['source_url'].toString(),style:pw.TextStyle(font:font,fontSize:9)),pw.Divider()];for(final line in (r['body']??'').toString().split('\n')){content.add(pw.Padding(padding:const pw.EdgeInsets.only(bottom:6),child:pw.Text(line,style:pw.TextStyle(font:font,fontSize:10))));}final keys=(r['shortcuts']??'').toString();if(keys.isNotEmpty){content.add(pw.Text('Сочетания клавиш',style:pw.TextStyle(font:font,fontSize:14,fontWeight:pw.FontWeight.bold)));for(final line in keys.split('\n')){content.add(pw.Text(line,style:pw.TextStyle(font:font,fontSize:10)));}}for(final im in images(r)){final f=File(im['path']);if(im['data']==null&&!(await f.exists()))continue;content.addAll([pw.SizedBox(height:12),pw.Text((im['caption']??'').toString(),style:pw.TextStyle(font:font,fontSize:11)),if((im['hint']??'').toString().isNotEmpty)pw.Text('Куда нажать: '+im['hint'].toString(),style:pw.TextStyle(font:font,fontSize:10,color:PdfColors.blue800)),pw.Image(pw.MemoryImage(im['data']!=null?base64Decode(im['data']):await f.readAsBytes()),height:300,fit:pw.BoxFit.contain)]);}doc.addPage(pw.MultiPage(pageFormat:PdfPageFormat.a4,theme:pw.ThemeData.withFont(base:font),header:(c)=>pw.Align(alignment:pw.Alignment.centerRight,child:pw.Text('IT-Мастер · База знаний',style:pw.TextStyle(font:font,fontSize:8))),footer:(c)=>pw.Center(child:pw.Text('Страница '+c.pageNumber.toString(),style:pw.TextStyle(font:font,fontSize:8))),build:(_)=>content));return Uint8List.fromList(await doc.save());}
  String fileName(Map<String,Object?> r)=>r['title'].toString().replaceAll(RegExp(r'[^A-Za-zА-Яа-я0-9_-]+'),'_');
  Future<File> export(Map<String,Object?> r)async{final b=await pdf(r);final d=await getApplicationDocumentsDirectory();final dir=Directory(p.join(d.path,'knowledge_exports'));await dir.create(recursive:true);final f=File(p.join(dir.path,fileName(r)+'.pdf'));await f.writeAsBytes(b,flush:true);return f;}
  Future<void> download(Map<String,Object?> r)async{final b=await pdf(r);final path=await FilePicker.platform.saveFile(fileName:fileName(r)+'.pdf',type:FileType.custom,allowedExtensions:['pdf'],bytes:b);if(path!=null)msg('PDF сохранён.');}
@@ -118,6 +128,22 @@ class _KnowledgeHubPageState extends State<KnowledgeHubPage> {
         children: [
           Text(r['category'].toString()),
           Text(r['title'].toString(), style: Theme.of(context).textTheme.headlineSmall),
+          if ((r['source_url'] ?? '').toString().trim().isNotEmpty)
+            Card(child: ListTile(
+              leading: const Icon(Icons.public),
+              title: const Text('Первоисточник'),
+              subtitle: SelectableText(r['source_url'].toString()),
+              trailing: IconButton(
+                tooltip: 'Открыть источник',
+                icon: const Icon(Icons.open_in_new),
+                onPressed: () async {
+                  final uri = Uri.tryParse(r['source_url'].toString());
+                  if (uri == null) { msg('Некорректная ссылка'); return; }
+                  final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+                  if (!opened) msg('Не удалось открыть ссылку');
+                },
+              ),
+            )),
           const Divider(),
           ...(r['body'] ?? '').toString().split('\\n').map((line) => Padding(
             padding: const EdgeInsets.only(bottom: 8), child: Text(line),
