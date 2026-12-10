@@ -3,6 +3,7 @@ import 'revision.dart';
 import 'requests.dart';
 import 'equipment.dart';
 import 'knowledge_base.dart';
+import 'knowledge_hub.dart';
 import 'private_notes.dart';
 import 'app_info.dart';
 import 'tools_pages.dart';
@@ -547,7 +548,7 @@ class MorePage extends StatelessWidget {
         _tile(context, icon: Icons.assignment_turned_in_outlined, title: 'Рабочий центр IT',
           subtitle: 'Журнал работ, обслуживание, напоминания, история и корзина', page: const WorkCenterPage()),
         _tile(context, icon: Icons.menu_book_outlined, title: 'Инструкции и частые ошибки',
-          subtitle: 'Canon, Pantum, Windows, Office, RJ45 и диагностика', page: const KnowledgeBasePage()),
+          subtitle: 'Canon, Pantum, Windows, Office, RJ45 и диагностика', page: const KnowledgeHubPage()),
         _tile(context, icon: Icons.lock_outline, title: 'Личные заметки',
           subtitle: 'Защищённые заметки на этом телефоне', page: const PrivateNotesPage()),
         _tile(context, icon: Icons.inventory_2_outlined, title: 'Расходные материалы',
