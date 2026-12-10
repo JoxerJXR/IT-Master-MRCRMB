@@ -25,6 +25,7 @@ dependencies:
   mobile_scanner: ^7.1.2
   excel: ^4.0.6
   pdf: ^3.11.3
+  printing: ^5.14.2
 
 dev_dependencies:
   flutter_test:
