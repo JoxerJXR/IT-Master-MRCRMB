@@ -15,6 +15,8 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from snmp_v1 import inspect_device
+
 HOST = "0.0.0.0"
 PORT = 8765
 CONFIG = Path(__file__).with_name("agent_config.json")
@@ -149,7 +151,7 @@ class Handler(BaseHTTPRequestHandler):
                          "host": socket.gethostname(), "platform": platform.platform()})
 
     def do_POST(self):
-        if self.path != "/scan":
+        if self.path not in ("/scan", "/snmp"):
             self._json(404, {"error": "Not found"})
             return
         if not self._authorized():
@@ -160,14 +162,29 @@ class Handler(BaseHTTPRequestHandler):
             if length < 2 or length > 4096:
                 raise ValueError("Некорректный размер запроса.")
             payload = json.loads(self.rfile.read(length).decode("utf-8"))
-            network = private_network(str(payload.get("network", "")))
-            with _lock:
-                result = scan(network)
+            if self.path == "/scan":
+                network = private_network(str(payload.get("network", "")))
+                with _lock:
+                    result = scan(network)
+                self._json(200, result)
+                return
+            host = str(payload.get("host", ""))
+            address = ipaddress.ip_address(host)
+            if not isinstance(address, ipaddress.IPv4Address) or not address.is_private:
+                raise ValueError("SNMP разрешён только для частного IPv4-адреса.")
+            community = str(payload.get("community", ""))
+            if not community or len(community) > 128:
+                raise ValueError("Укажите read-only SNMP community (до 128 символов).")
+            result = inspect_device(host, community)
             self._json(200, result)
+        except socket.timeout:
+            self._json(504, {"error": "SNMP-устройство не ответило в отведённое время."})
         except (ValueError, json.JSONDecodeError) as exc:
             self._json(400, {"error": str(exc)})
+        except TimeoutError as exc:
+            self._json(504, {"error": str(exc)})
         except Exception as exc:
-            self._json(500, {"error": f"Ошибка сканирования: {exc}"})
+            self._json(500, {"error": f"Ошибка диагностики: {exc}"})
 
 
 def main():
