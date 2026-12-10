@@ -21,6 +21,8 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
   final _hostController = TextEditingController();
   final _portController = TextEditingController(text: '80');
   final _credentialController = TextEditingController();
+  final _agentUrlController = TextEditingController();
+  final _agentTokenController = TextEditingController();
   String? _ip;
   String? _gateway;
   String? _mask;
@@ -33,6 +35,9 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
   bool _loadingInfo = true;
   bool _scanning = false;
   bool _showPassword = false;
+  bool _agentBusy = false;
+  bool _showAgentToken = false;
+  String _agentStatus = 'Компьютерный агент не подключён.';
   int _completed = 0;
   List<_NetworkNode> _nodes = [];
   String _testResult = 'Укажите адрес и порт для отдельной проверки TCP.';
@@ -49,6 +54,8 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
     _hostController.dispose();
     _portController.dispose();
     _credentialController.dispose();
+    _agentUrlController.dispose();
+    _agentTokenController.dispose();
     super.dispose();
   }
 
@@ -87,6 +94,8 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
         }
       });
       await _loadSavedCredential();
+      final savedAgentToken = await _secureStorage.read(key: 'network_agent_token');
+      if (savedAgentToken != null && mounted) _agentTokenController.text = savedAgentToken;
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -268,6 +277,80 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
     });
   }
 
+  String _currentCidr() {
+    final ip = _ip;
+    final mask = _mask;
+    if (ip == null || mask == null) throw const FormatException('Нет IP или маски подсети.');
+    final range = NetworkAddressRange.from(ip, mask, maxHosts: 1022);
+    final bits = mask.split('.').map(int.parse).map((v) => v.toRadixString(2).padLeft(8, '0')).join();
+    return '${_toIp(range.network)}/${bits.split('0').first.length}';
+  }
+
+  bool _isPrivateIpv4(String host) {
+    final p = host.split('.').map(int.tryParse).toList();
+    if (p.length != 4 || p.any((v) => v == null || v < 0 || v > 255)) return false;
+    return p[0] == 10 ||
+        (p[0] == 172 && p[1]! >= 16 && p[1]! <= 31) ||
+        (p[0] == 192 && p[1] == 168) ||
+        (p[0] == 169 && p[1] == 254);
+  }
+
+  Future<void> _scanWithAgent() async {
+    if (_agentBusy) return;
+    final uri = Uri.tryParse(_agentUrlController.text.trim());
+    final token = _agentTokenController.text.trim();
+    if (uri == null || uri.scheme != 'http' || !_isPrivateIpv4(uri.host) || uri.port < 1 || uri.port > 65535) {
+      _message('Укажите адрес агента в частной IPv4-сети, например http://192.168.1.20:8765.');
+      return;
+    }
+    if (token.length < 24) {
+      _message('Введите токен агента из его консоли.');
+      return;
+    }
+    setState(() {
+      _agentBusy = true;
+      _agentStatus = 'Агент сканирует подсеть…';
+    });
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+    try {
+      await _secureStorage.write(key: 'network_agent_token', value: token);
+      final request = await client.postUrl(uri.resolve('/scan')).timeout(const Duration(seconds: 10));
+      request.headers.set('Content-Type', 'application/json; charset=utf-8');
+      request.headers.set('X-IT-Master-Token', token);
+      request.write(jsonEncode({'network': _currentCidr()}));
+      final response = await request.close().timeout(const Duration(minutes: 4));
+      final body = await response.transform(utf8.decoder).join();
+      final data = jsonDecode(body) as Map<String, dynamic>;
+      if (response.statusCode != 200) {
+        throw Exception(data['error'] ?? 'HTTP ${response.statusCode}');
+      }
+      final devices = (data['devices'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map((item) => _NetworkNode(
+                ip: item['ip']?.toString() ?? '',
+                name: item['hostname']?.toString(),
+                ports: (item['ports'] as List<dynamic>? ?? const []).whereType<num>().map((v) => v.toInt()).toList(),
+                kind: item['ping'] == true ? 'Узел отвечает на ping' : 'Обнаружен компьютерным агентом',
+                mac: item['mac']?.toString(),
+                vendor: guessVendorFromMac(item['mac']?.toString()),
+                isGateway: item['ip']?.toString() == _gateway,
+                isPhone: item['ip']?.toString() == _ip,
+              ))
+          .where((node) => node.ip.isNotEmpty)
+          .toList();
+      if (!mounted) return;
+      setState(() {
+        _nodes = _mergeNodes(devices);
+        _agentStatus = 'Агент: ${data['agent_host'] ?? uri.host}. Проверено: ${data['checked'] ?? 0}; найдено: ${data['found'] ?? devices.length}. ARP-записей на ПК: ${data['arp_entries'] ?? 0}.';
+      });
+    } catch (e) {
+      if (mounted) setState(() => _agentStatus = 'Ошибка агента: $e');
+    } finally {
+      client.close(force: true);
+      if (mounted) setState(() => _agentBusy = false);
+    }
+  }
+
   Future<void> _checkHost() async {
     final address = _hostController.text.trim();
     final port = int.tryParse(_portController.text.trim());
@@ -370,6 +453,47 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
                 const SizedBox(height: 8),
                 OutlinedButton.icon(onPressed: _checkHost, icon: const Icon(Icons.play_arrow), label: const Text('Проверить DNS и порт')),
                 Card(child: Padding(padding: const EdgeInsets.all(12), child: SelectableText(_testResult))),
+                _sectionTitle(context, 'Компьютерный агент Windows / Linux', Icons.computer),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Text('Агент расширяет возможности телефона: системный ping, ARP-таблица компьютера, обратные имена и дополнительная проверка портов.'),
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: _agentUrlController,
+                        keyboardType: TextInputType.url,
+                        decoration: const InputDecoration(labelText: 'Адрес агента', hintText: 'http://192.168.1.20:8765', border: OutlineInputBorder()),
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _agentTokenController,
+                        obscureText: !_showAgentToken,
+                        decoration: InputDecoration(
+                          labelText: 'Токен из окна агента',
+                          border: const OutlineInputBorder(),
+                          suffixIcon: IconButton(
+                            onPressed: () => setState(() => _showAgentToken = !_showAgentToken),
+                            icon: Icon(_showAgentToken ? Icons.visibility_off : Icons.visibility),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          onPressed: _agentBusy ? null : _scanWithAgent,
+                          icon: _agentBusy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.radar),
+                          label: Text(_agentBusy ? 'Получение карты…' : 'Сканировать с компьютера'),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      SelectableText(_agentStatus, style: Theme.of(context).textTheme.bodySmall),
+                      const SizedBox(height: 6),
+                      Text('Агент работает только в частной IPv4-сети. Токен передаётся по HTTP без шифрования — используйте только доверенную локальную сеть и ограничьте доступ брандмауэром.', style: Theme.of(context).textTheme.bodySmall),
+                    ]),
+                  ),
+                ),
                 _sectionTitle(context, 'Учётные данные Wi-Fi', Icons.key_outlined),
                 Card(
                   child: Padding(
