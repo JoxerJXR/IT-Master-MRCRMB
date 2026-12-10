@@ -181,6 +181,11 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
+      - name: Validate network agent Python code
+        run: |
+          python3 -m py_compile agent/it_master_network_agent.py agent/snmp_v1.py
+          python3 -m unittest discover -s agent -p 'test_*.py' -v
+
       - name: Analyze Dart code
         run: flutter analyze --no-fatal-infos
 
@@ -190,7 +195,7 @@ jobs:
       - name: Build versioned APK
         run: |
           flutter build apk --release \
-            --build-name=2.1.1 \
+            --build-name=2.2.0 \
             --build-number=${{ github.run_number }} \
             --dart-define=APP_VERSION=2.1.1+${{ github.run_number }}
 
