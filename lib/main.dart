@@ -2,10 +2,11 @@ import 'cartridges.dart';
 import 'revision.dart';
 import 'requests.dart';
 import 'equipment.dart';
-import 'knowledge_base.dart';
+import 'knowledge_hub.dart';
 import 'private_notes.dart';
 import 'app_info.dart';
 import 'tools_pages.dart';
+import 'network_diagnostics.dart';
 import 'global_search.dart';
 import 'work_center.dart';
 import 'biometric_auth.dart';
@@ -349,6 +350,48 @@ class DashboardPage extends StatelessWidget {
             ),
           ),
         ),
+        const SizedBox(height: 12),
+        Card(
+          elevation: 0,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const KnowledgeHubPage()),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 25,
+                    backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                    child: Icon(
+                      Icons.menu_book_rounded,
+                      size: 28,
+                      color: Theme.of(context).colorScheme.onPrimaryContainer,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'База знаний',
+                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                        ),
+                        SizedBox(height: 4),
+                        Text('Подробные инструкции, решения ошибок и справочники офлайн'),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right_rounded),
+                ],
+              ),
+            ),
+          ),
+        ),
         const SizedBox(height: 24),
         const Text(
           'Рабочие разделы',
@@ -547,13 +590,13 @@ class MorePage extends StatelessWidget {
         _tile(context, icon: Icons.assignment_turned_in_outlined, title: 'Рабочий центр IT',
           subtitle: 'Журнал работ, обслуживание, напоминания, история и корзина', page: const WorkCenterPage()),
         _tile(context, icon: Icons.menu_book_outlined, title: 'Инструкции и частые ошибки',
-          subtitle: 'Canon, Pantum, Windows, Office, RJ45 и диагностика', page: const KnowledgeBasePage()),
+          subtitle: 'Astra Linux, 1С, CryptoPro, СФР, ФРМО, ФРМР, Контур и диагностика', page: const KnowledgeHubPage()),
         _tile(context, icon: Icons.lock_outline, title: 'Личные заметки',
           subtitle: 'Защищённые заметки на этом телефоне', page: const PrivateNotesPage()),
         _tile(context, icon: Icons.inventory_2_outlined, title: 'Расходные материалы',
           subtitle: 'Остатки, поступление, выдача и история', page: const ConsumablesPage()),
         _tile(context, icon: Icons.network_check_rounded, title: 'Проверка сети',
-          subtitle: 'DNS, TCP-порты и локальные IP-адреса', page: const NetworkToolsPage()),
+          subtitle: 'DNS, TCP-порты и локальные IP-адреса', page: const NetworkDiagnosticsPage()),
         _tile(context, icon: Icons.bar_chart_rounded, title: 'Отчёты',
           subtitle: 'Статистика и экспорт в Excel, PDF и CSV', page: const ReportsPage()),
         _tile(context, icon: Icons.backup_outlined, title: 'Резервная копия',

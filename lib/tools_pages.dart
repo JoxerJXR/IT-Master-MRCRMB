@@ -504,7 +504,7 @@ class BackupPage extends StatefulWidget {
 
 class _BackupPageState extends State<BackupPage> {
   bool busy = false;
-  String message = 'Резервная копия содержит локальную базу: картриджи, заявки, оборудование, ревизию и расходные материалы. Защищённые личные заметки хранятся отдельно в Android и в этот файл не входят.';
+  String message = 'Резервная копия содержит базу данных и локальные материалы базы знаний, включая вложенные PDF и документы. Защищённые личные заметки хранятся отдельно в Android и в этот файл не входят.';
 
   Future<void> _backup() async {
     setState(() => busy = true);
