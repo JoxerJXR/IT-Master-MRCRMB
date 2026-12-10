@@ -23,6 +23,8 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
   final _credentialController = TextEditingController();
   final _agentUrlController = TextEditingController();
   final _agentTokenController = TextEditingController();
+  final _snmpHostController = TextEditingController();
+  final _snmpCommunityController = TextEditingController();
   String? _ip;
   String? _gateway;
   String? _mask;
@@ -37,6 +39,9 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
   bool _showPassword = false;
   bool _agentBusy = false;
   bool _showAgentToken = false;
+  bool _snmpBusy = false;
+  bool _showSnmpCommunity = false;
+  String _snmpStatus = 'SNMP ещё не проверялся.';
   String _agentStatus = 'Компьютерный агент не подключён.';
   int _completed = 0;
   List<_NetworkNode> _nodes = [];
@@ -56,6 +61,8 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
     _credentialController.dispose();
     _agentUrlController.dispose();
     _agentTokenController.dispose();
+    _snmpHostController.dispose();
+    _snmpCommunityController.dispose();
     super.dispose();
   }
 
@@ -91,6 +98,7 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
         _loadingInfo = false;
         if (_ip != null && _ip!.isNotEmpty) {
           _hostController.text = _gateway ?? _ip!;
+          _snmpHostController.text = _gateway ?? _ip!;
         }
       });
       await _loadSavedCredential();
@@ -351,6 +359,66 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
     }
   }
 
+  Future<void> _runSnmp() async {
+    if (_snmpBusy) return;
+    final host = _snmpHostController.text.trim();
+    final community = _snmpCommunityController.text;
+    final uri = Uri.tryParse(_agentUrlController.text.trim());
+    final token = _agentTokenController.text.trim();
+    if (!_isPrivateIpv4(host)) {
+      _message('Укажите частный IPv4-адрес маршрутизатора или коммутатора.');
+      return;
+    }
+    if (uri == null || uri.scheme != 'http' || !_isPrivateIpv4(uri.host) || token.length < 24) {
+      _message('Сначала настройте адрес и токен компьютерного агента.');
+      return;
+    }
+    if (community.isEmpty) {
+      _message('Введите read-only SNMP community, настроенную на устройстве.');
+      return;
+    }
+    setState(() {
+      _snmpBusy = true;
+      _snmpStatus = 'Запрашиваем сведения SNMP, LLDP и таблицу MAC…';
+    });
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+    try {
+      final request = await client.postUrl(uri.resolve('/snmp')).timeout(const Duration(seconds: 10));
+      request.headers.set('Content-Type', 'application/json; charset=utf-8');
+      request.headers.set('X-IT-Master-Token', token);
+      request.write(jsonEncode({'host': host, 'community': community}));
+      final response = await request.close().timeout(const Duration(seconds: 25));
+      final body = await response.transform(utf8.decoder).join();
+      final data = jsonDecode(body) as Map<String, dynamic>;
+      if (response.statusCode != 200) throw Exception(data['error'] ?? 'HTTP ${response.statusCode}');
+      final output = <String>[
+        'Устройство: ${data['sysName'] ?? host}',
+        'Описание: ${data['sysDescr'] ?? 'не предоставлено'}',
+        'Модель / OID: ${data['sysObjectID'] ?? 'не предоставлено'}',
+        'Время работы (ticks): ${data['sysUpTime'] ?? 'не предоставлено'}',
+        'Время ответа: ${data['response_ms'] ?? '?'} мс',
+      ];
+      final names = (data['lldp_remote_names'] as List<dynamic>? ?? const []);
+      final ports = (data['lldp_remote_ports'] as List<dynamic>? ?? const []);
+      final fdb = (data['bridge_fdb_ports'] as List<dynamic>? ?? const []);
+      output.add('Соседи LLDP: ${names.length}');
+      for (var i = 0; i < names.length && i < 32; i++) {
+        final name = names[i] is Map ? (names[i] as Map)['value'] : names[i];
+        final port = i < ports.length && ports[i] is Map ? (ports[i] as Map)['value'] : null;
+        output.add('  • ${name ?? 'сосед'}${port == null ? '' : ' — порт $port'}');
+      }
+      output.add('Записей MAC/FDB: ${fdb.length}');
+      final warnings = (data['warnings'] as List<dynamic>? ?? const []);
+      if (warnings.isNotEmpty) output.add('Предупреждения: ${warnings.join('; ')}');
+      if (mounted) setState(() => _snmpStatus = output.join('\n'));
+    } catch (e) {
+      if (mounted) setState(() => _snmpStatus = 'SNMP недоступен: $e');
+    } finally {
+      client.close(force: true);
+      if (mounted) setState(() => _snmpBusy = false);
+    }
+  }
+
   Future<void> _checkHost() async {
     final address = _hostController.text.trim();
     final port = int.tryParse(_portController.text.trim());
@@ -488,9 +556,31 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      SelectableText(_agentStatus, style: Theme.of(context).textTheme.bodySmall),
+                      const Divider(height: 24),
+                      const Text('Управляемый коммутатор / роутер (SNMP read-only)', style: TextStyle(fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 8),
+                      TextField(controller: _snmpHostController, decoration: const InputDecoration(labelText: 'IP устройства', hintText: '192.168.1.1', border: OutlineInputBorder())),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _snmpCommunityController,
+                        obscureText: !_showSnmpCommunity,
+                        decoration: InputDecoration(
+                          labelText: 'SNMP community (только чтение)',
+                          border: const OutlineInputBorder(),
+                          suffixIcon: IconButton(onPressed: () => setState(() => _showSnmpCommunity = !_showSnmpCommunity), icon: Icon(_showSnmpCommunity ? Icons.visibility_off : Icons.visibility)),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(width: double.infinity, child: OutlinedButton.icon(
+                        onPressed: _snmpBusy ? null : _runSnmp,
+                        icon: _snmpBusy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.account_tree_outlined),
+                        label: Text(_snmpBusy ? 'Опрос SNMP…' : 'Получить модель, LLDP и FDB'),
+                      )),
+                      Card(child: Padding(padding: const EdgeInsets.all(10), child: SelectableText(_snmpStatus))),
                       const SizedBox(height: 6),
-                      Text('Агент работает только в частной IPv4-сети. Токен передаётся по HTTP без шифрования — используйте только доверенную локальную сеть и ограничьте доступ брандмауэром.', style: Theme.of(context).textTheme.bodySmall),
+                      Text('SNMP должен быть заранее включён администратором оборудования с доступом только на чтение. Поддержка LLDP/FDB зависит от модели и настроек устройства.', style: Theme.of(context).textTheme.bodySmall),
+                      const SizedBox(height: 6),
+                      Text('Агент работает только в частной IPv4-сети. Токен и SNMP community передаются по HTTP без шифрования — используйте только доверенную локальную сеть и ограничьте доступ брандмауэром.', style: Theme.of(context).textTheme.bodySmall),
                     ]),
                   ),
                 ),
