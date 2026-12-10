@@ -159,7 +159,7 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
   }
 
   List<int> _networkHosts(String ip, String mask) {
-    final range = NetworkAddressRange.from(ip, mask, maxHosts: 4094);
+    final range = NetworkAddressRange.from(ip, mask, maxHosts: 1022);
     return range.hosts(ip).map((value) {
       final parts = value.split('.').map(int.parse).toList();
       return (parts[0] << 24) | (parts[1] << 16) | (parts[2] << 8) | parts[3];
@@ -702,7 +702,7 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
     child: ListTile(
       leading: CircleAvatar(child: Icon(_nodeIcon(node))),
       title: Text(node.name ?? node.kind, style: const TextStyle(fontWeight: FontWeight.w600)),
-      subtitle: Text('${node.ip}\n${node.kind} · TCP: ${node.ports.isEmpty ? 'не проверялись' : node.ports.join(', ')}'),
+      subtitle: Text('${node.ip}\\n${node.kind} · TCP: ${node.ports.isEmpty ? 'не обнаружены' : node.ports.join(', ')}' + (node.mac == null ? '' : '\\nMAC: ${node.mac}') + (node.vendor == null ? '' : ' · ${node.vendor}')),
       isThreeLine: true,
       trailing: node.isGateway ? const Icon(Icons.router) : null,
     ),
