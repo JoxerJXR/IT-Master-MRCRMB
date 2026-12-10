@@ -104,16 +104,16 @@ def _decode_value(tag: int, value: bytes):
     return value.hex()
 
 
-def _request(community: str, oid: str, pdu_tag: int) -> bytes:
+def _request(community: str, oid: str, pdu_tag: int, version: int = 1) -> bytes:
     request_id = random.randint(1, 0x7fffffff)
     varbind = _tlv(0x30, _oid(oid) + _tlv(0x05, b""))
     varbinds = _tlv(0x30, varbind)
     pdu = _tlv(pdu_tag, _integer(request_id) + _integer(0) + _integer(0) + varbinds)
-    return _tlv(0x30, _integer(0) + _tlv(0x04, community.encode("utf-8")) + pdu)
+    return _tlv(0x30, _integer(version) + _tlv(0x04, community.encode("utf-8")) + pdu)
 
 
-def _exchange(host: str, community: str, oid: str, pdu_tag: int, timeout: float):
-    packet = _request(community, oid, pdu_tag)
+def _exchange(host: str, community: str, oid: str, pdu_tag: int, timeout: float, version: int = 1):
+    packet = _request(community, oid, pdu_tag, version)
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
         sock.settimeout(timeout)
         sock.sendto(packet, (host, 161))
@@ -139,15 +139,15 @@ def _exchange(host: str, community: str, oid: str, pdu_tag: int, timeout: float)
     return _decode_oid(pairs[0][1]), _decode_value(*pairs[1])
 
 
-def get(host: str, community: str, oid: str, timeout: float = 1.4):
-    return _exchange(host, community, oid, 0xA0, timeout)
+def get(host: str, community: str, oid: str, timeout: float = 0.8, version: int = 1):
+    return _exchange(host, community, oid, 0xA0, timeout, version)
 
 
-def walk(host: str, community: str, base_oid: str, limit: int = 64, timeout: float = 1.4):
+def walk(host: str, community: str, base_oid: str, limit: int = 32, timeout: float = 0.8, version: int = 1):
     current = base_oid.strip(".")
     rows = []
     for _ in range(limit):
-        returned_oid, value = _exchange(host, community, current, 0xA1, timeout)
+        returned_oid, value = _exchange(host, community, current, 0xA1, timeout, version)
         if not returned_oid or not (returned_oid == current or returned_oid.startswith(current + ".")):
             break
         rows.append({"oid": returned_oid, "value": value})
@@ -157,32 +157,42 @@ def walk(host: str, community: str, base_oid: str, limit: int = 64, timeout: flo
 
 def inspect_device(host: str, community: str) -> dict:
     started = time.perf_counter()
-    result = {"host": host, "snmp_version": "v1"}
     objects = {
         "sysDescr": "1.3.6.1.2.1.1.1.0",
         "sysObjectID": "1.3.6.1.2.1.1.2.0",
         "sysName": "1.3.6.1.2.1.1.5.0",
         "sysUpTime": "1.3.6.1.2.1.1.3.0",
     }
-    for name, oid in objects.items():
+    selected_version = None
+    description = None
+    for version in (1, 0):  # Prefer SNMPv2c, then fall back to SNMPv1.
         try:
-            returned_oid, value = get(host, community, oid)
+            returned_oid, description = get(host, community, objects["sysDescr"], version=version)
+            if returned_oid and description is not None:
+                selected_version = version
+                break
+        except (socket.timeout, OSError, ValueError):
+            continue
+    if selected_version is None:
+        raise TimeoutError("SNMPv1/v2c не ответил. Проверьте адрес, UDP/161, SNMP и read-only community.")
+    result = {"host": host, "snmp_version": "v2c" if selected_version == 1 else "v1",
+              "sysDescr": description}
+    for name, oid in objects.items():
+        if name == "sysDescr":
+            continue
+        try:
+            returned_oid, value = get(host, community, oid, version=selected_version)
             result[name] = value if returned_oid else None
-        except socket.timeout:
-            result[name] = None
-        except OSError as exc:
+        except (socket.timeout, OSError) as exc:
             result[name] = None
             result.setdefault("warnings", []).append(f"{name}: {exc}")
-    if not any(result.get(x) is not None for x in objects):
-        raise TimeoutError("SNMP не ответил. Проверьте адрес, SNMP и read-only community.")
-    # LLDP remote system/port tables, when exposed by the switch.
     for name, oid in (
         ("lldp_remote_names", "1.0.8802.1.1.2.1.4.1.1.9"),
         ("lldp_remote_ports", "1.0.8802.1.1.2.1.4.1.1.8"),
         ("bridge_fdb_ports", "1.3.6.1.2.1.17.4.3.1.2"),
     ):
         try:
-            result[name] = walk(host, community, oid, limit=64)
+            result[name] = walk(host, community, oid, limit=32, timeout=0.8, version=selected_version)
         except (OSError, ValueError) as exc:
             result[name] = []
             result.setdefault("warnings", []).append(f"{name}: {exc}")
