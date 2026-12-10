@@ -43,7 +43,7 @@ class _KnowledgeHubPageState extends State<KnowledgeHubPage> {
     'source_url': 'https://wiki.vitacore.ru/',
     'updated_at': DateTime.now().toIso8601String(),
   }, where: "category = ? AND title LIKE ?", whereArgs: ['Витакор', '%первичная проверка%']);
-  final n=Sqflite.firstIntValue(await d.rawQuery('SELECT COUNT(*) FROM knowledge_guides'))??0;
+  // Автоматические шаблоны не добавляются: карточки создаются только из проверенных материалов.
   // Пустая база остаётся пустой: неподтверждённые инструкции не создаём автоматически.
 
   rows=await d.query('knowledge_guides',orderBy:'category,title'); if(mounted)setState(()=>loading=false);
