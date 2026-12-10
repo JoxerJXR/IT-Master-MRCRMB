@@ -71,13 +71,175 @@ class _KnowledgeHubPageState extends State<KnowledgeHubPage> {
  Future<File> export(Map<String,Object?> r)async{final b=await pdf(r);final d=await getApplicationDocumentsDirectory();final dir=Directory(p.join(d.path,'knowledge_exports'));await dir.create(recursive:true);final f=File(p.join(dir.path,fileName(r)+'.pdf'));await f.writeAsBytes(b,flush:true);return f;}
  Future<void> download(Map<String,Object?> r)async{final b=await pdf(r);final path=await FilePicker.platform.saveFile(fileName:fileName(r)+'.pdf',type:FileType.custom,allowedExtensions:['pdf'],bytes:b);if(path!=null)msg('PDF сохранён.');}
  Future<void> share(Map<String,Object?> r)async{final f=await export(r);await SharePlus.instance.share(ShareParams(files:[XFile(f.path)],text:r['title'].toString()));}
- Future<void> printGuide(Map<String,Object?> r)async{final b=await pdf(r);await Printing.layout(onLayout:(_)=>Future.value(b),name:r['title'].toString()+'.pdf');}
- void openImage(Map<String,dynamic> im)=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Scaffold(backgroundColor:Colors.black,appBar:AppBar(backgroundColor:Colors.black,foregroundColor:Colors.white,title:const Text('Скриншот')),body:Center(child:InteractiveViewer(minScale:.5,maxScale:6,child:im['data']!=null?Image.memory(base64Decode(im['data'])):Image.file(File(im['path'])))),bottomNavigationBar:Container(color:Colors.black,padding:const EdgeInsets.all(12),child:Text((im['caption']??'').toString()+'\n'+(im['hint']??'').toString(),style:const TextStyle(color:Colors.white))))));
- @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('База знаний IT-Мастер'),actions:[IconButton(tooltip:'Прежние инструкции Canon, Pantum и RJ45',onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const KnowledgeBasePage())),icon:const Icon(Icons.archive_outlined)),IconButton(onPressed:load,icon:const Icon(Icons.refresh))]),floatingActionButton:FloatingActionButton.extended(onPressed:()=>edit(),icon:const Icon(Icons.add),label:const Text('Добавить')),body:loading?const Center(child:CircularProgressIndicator()):Column(children:[
-  Padding(padding:const EdgeInsets.all(12),child:TextField(controller:search,onChanged:(_)=>setState((){}),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Поиск по программам и ошибкам',border:OutlineInputBorder()))),
-  SizedBox(height:48,child:ListView(scrollDirection:Axis.horizontal,children:['Все разделы',...{...cats,...rows.map((r)=>r['category'].toString())}].map((c)=>Padding(padding:const EdgeInsets.symmetric(horizontal:4),child:ChoiceChip(label:Text(c),selected:category==c,onSelected:(_)=>setState(()=>category=c))).toList())),
-  Padding(padding:const EdgeInsets.all(10),child:Align(alignment:Alignment.centerLeft,child:Text(filtered.length.toString()+' инструкций'))),
-  Expanded(child:ListView.builder(itemCount:filtered.length,itemBuilder:(ctx,i){final r=filtered[i];return Card(elevation:0,child:ListTile(leading:const Icon(Icons.menu_book),title:Text(r['title'].toString()),subtitle:Text(r['category'].toString()+'\n'+r['summary'].toString()),isThreeLine:true,onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:const Text('Инструкция'),actions:[IconButton(onPressed:()=>edit(r),icon:const Icon(Icons.edit)),PopupMenuButton<String>(onSelected:(v){if(v=='pdf')download(r);if(v=='share')share(r);if(v=='print')printGuide(r);if(v=='delete')remove(r);},itemBuilder:(_)=>const [PopupMenuItem(value:'pdf',child:Text('Скачать PDF')),PopupMenuItem(value:'share',child:Text('Поделиться')),PopupMenuItem(value:'print',child:Text('Печать')),PopupMenuItem(value:'delete',child:Text('Удалить'))])]),body:ListView(padding:const EdgeInsets.all(16),children:[Text(r['category'].toString()),Text(r['title'].toString(),style:Theme.of(context).textTheme.headlineSmall),const Divider(),...(r['body']??'').toString().split('\n').map((s)=>Padding(padding:const EdgeInsets.only(bottom:8),child:Text(s))),if((r['shortcuts']??'').toString().isNotEmpty)...[Text('Сочетания клавиш',style:Theme.of(context).textTheme.titleLarge),...(r['shortcuts']??'').toString().split('\n').map((s)=>Card(child:Padding(padding:const EdgeInsets.all(8),child:Text(s))))],...images(r).map((im)=>Card(child:InkWell(onTap:()=>openImage(im),child:Column(children:[im['data']!=null?Image.memory(base64Decode(im['data']),height:180,width:double.infinity,fit:BoxFit.contain):Image.file(File(im['path']),height:180,width:double.infinity,fit:BoxFit.contain),Text((im['caption']??'').toString()),Text((im['hint']??'').toString()),const Text('Нажмите для увеличения')])))),Wrap(spacing:8,children:[OutlinedButton.icon(onPressed:()=>download(r),icon:const Icon(Icons.download),label:const Text('PDF')),OutlinedButton.icon(onPressed:()=>share(r),icon:const Icon(Icons.share),label:const Text('Поделиться')),FilledButton.icon(onPressed:()=>printGuide(r),icon:const Icon(Icons.print),label:const Text('Печать'))])])))),
-  trailing:PopupMenuButton<String>(onSelected:(v){if(v=='edit')edit(r);if(v=='delete')remove(r);if(v=='pdf')download(r);if(v=='share')share(r);if(v=='print')printGuide(r);},itemBuilder:(_)=>const [PopupMenuItem(value:'edit',child:Text('Редактировать')),PopupMenuItem(value:'pdf',child:Text('Скачать PDF')),PopupMenuItem(value:'share',child:Text('Поделиться')),PopupMenuItem(value:'print',child:Text('Печать')),PopupMenuItem(value:'delete',child:Text('Удалить'))])));}))
- ]));
+   Future<void> printGuide(Map<String,Object?> r) async {
+    final bytes = await pdf(r);
+    await Printing.layoutPdf(onLayout: (_) async => bytes, name: '${r['title']}.pdf');
+  }
+
+  void openImage(Map<String,dynamic> im) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white, title: const Text('Скриншот')),
+      body: Center(child: InteractiveViewer(
+        minScale: .5, maxScale: 6,
+        child: im['data'] != null ? Image.memory(base64Decode(im['data'])) : Image.file(File(im['path'])),
+      )),
+      bottomNavigationBar: Container(
+        color: Colors.black, padding: const EdgeInsets.all(12),
+        child: Text('${(im['caption'] ?? '').toString()}\\n${(im['hint'] ?? '').toString()}', style: const TextStyle(color: Colors.white)),
+      ),
+    )));
+  }
+
+  void showGuide(Map<String,Object?> r) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(
+      appBar: AppBar(
+        title: const Text('Инструкция'),
+        actions: [
+          IconButton(onPressed: () => edit(r), icon: const Icon(Icons.edit)),
+          PopupMenuButton<String>(
+            onSelected: (v) {
+              if (v == 'pdf') download(r);
+              if (v == 'share') share(r);
+              if (v == 'print') printGuide(r);
+              if (v == 'delete') remove(r);
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'pdf', child: Text('Скачать PDF')),
+              PopupMenuItem(value: 'share', child: Text('Поделиться')),
+              PopupMenuItem(value: 'print', child: Text('Печать')),
+              PopupMenuItem(value: 'delete', child: Text('Удалить')),
+            ],
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text(r['category'].toString()),
+          Text(r['title'].toString(), style: Theme.of(context).textTheme.headlineSmall),
+          const Divider(),
+          ...(r['body'] ?? '').toString().split('\\n').map((line) => Padding(
+            padding: const EdgeInsets.only(bottom: 8), child: Text(line),
+          )),
+          if ((r['shortcuts'] ?? '').toString().isNotEmpty) ...[
+            Text('Сочетания клавиш', style: Theme.of(context).textTheme.titleLarge),
+            ...((r['shortcuts'] ?? '').toString().split('\\n').map((line) => Card(
+              child: Padding(padding: const EdgeInsets.all(8), child: Text(line)),
+            ))),
+          ],
+          ...images(r).map((im) => Card(
+            child: InkWell(
+              onTap: () => openImage(im),
+              child: Column(children: [
+                im['data'] != null
+                  ? Image.memory(base64Decode(im['data']), height: 180, width: double.infinity, fit: BoxFit.contain)
+                  : Image.file(File(im['path']), height: 180, width: double.infinity, fit: BoxFit.contain),
+                Text((im['caption'] ?? '').toString()),
+                Text((im['hint'] ?? '').toString()),
+                const Text('Нажмите для увеличения'),
+              ]),
+            ),
+          )),
+          Wrap(spacing: 8, children: [
+            OutlinedButton.icon(onPressed: () => download(r), icon: const Icon(Icons.download), label: const Text('PDF')),
+            OutlinedButton.icon(onPressed: () => share(r), icon: const Icon(Icons.share), label: const Text('Поделиться')),
+            FilledButton.icon(onPressed: () => printGuide(r), icon: const Icon(Icons.print), label: const Text('Печать')),
+          ]),
+        ],
+      ),
+    )));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final categoryNames = <String>{
+      'Все разделы',
+      ...cats,
+      ...rows.map((r) => r['category'].toString()),
+    }.toList();
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('База знаний IT-Мастер'),
+        actions: [
+          IconButton(
+            tooltip: 'Прежние инструкции Canon, Pantum и RJ45',
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const KnowledgeBasePage())),
+            icon: const Icon(Icons.archive_outlined),
+          ),
+          IconButton(onPressed: load, icon: const Icon(Icons.refresh)),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => edit(), icon: const Icon(Icons.add), label: const Text('Добавить'),
+      ),
+      body: loading ? const Center(child: CircularProgressIndicator()) : Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: TextField(
+              controller: search, onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search),
+                hintText: 'Поиск по программам и ошибкам',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ),
+          SizedBox(
+            height: 48,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: categoryNames.map((c) => Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: ChoiceChip(
+                  label: Text(c), selected: category == c,
+                  onSelected: (_) => setState(() => category = c),
+                ),
+              )).toList(),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(10),
+            child: Align(alignment: Alignment.centerLeft, child: Text('${filtered.length} инструкций')),
+          ),
+          Expanded(
+            child: ListView.builder(
+              itemCount: filtered.length,
+              itemBuilder: (ctx, i) {
+                final r = filtered[i];
+                return Card(
+                  elevation: 0,
+                  child: ListTile(
+                    leading: const Icon(Icons.menu_book),
+                    title: Text(r['title'].toString()),
+                    subtitle: Text('${r['category']}\\n${r['summary']}'),
+                    isThreeLine: true,
+                    onTap: () => showGuide(r),
+                    trailing: PopupMenuButton<String>(
+                      onSelected: (v) {
+                        if (v == 'edit') edit(r);
+                        if (v == 'delete') remove(r);
+                        if (v == 'pdf') download(r);
+                        if (v == 'share') share(r);
+                        if (v == 'print') printGuide(r);
+                      },
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'edit', child: Text('Редактировать')),
+                        PopupMenuItem(value: 'pdf', child: Text('Скачать PDF')),
+                        PopupMenuItem(value: 'share', child: Text('Поделиться')),
+                        PopupMenuItem(value: 'print', child: Text('Печать')),
+                        PopupMenuItem(value: 'delete', child: Text('Удалить')),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
