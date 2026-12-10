@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -71,7 +70,8 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
         includeLoopback: false,
         type: InternetAddressType.IPv4,
       );
-      final fallback = interfaces.expand((i) => i.addresses).firstOrNull?.address;
+      final fallbackAddresses = interfaces.expand((i) => i.addresses).map((a) => a.address).toList();
+      final fallback = fallbackAddresses.isEmpty ? null : fallbackAddresses.first;
       if (!mounted) return;
       setState(() {
         _ip = values[0] ?? fallback;
@@ -426,8 +426,10 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
   );
 
   Widget _topologyView(BuildContext context) {
-    final gateway = _nodes.where((n) => n.isGateway).firstOrNull;
-    final phone = _nodes.where((n) => n.isPhone).firstOrNull;
+    final gatewayNodes = _nodes.where((n) => n.isGateway).toList();
+    final phoneNodes = _nodes.where((n) => n.isPhone).toList();
+    final gateway = gatewayNodes.isEmpty ? null : gatewayNodes.first;
+    final phone = phoneNodes.isEmpty ? null : phoneNodes.first;
     final others = _nodes.where((n) => !n.isGateway && !n.isPhone).toList();
     return Card(
       child: Padding(
