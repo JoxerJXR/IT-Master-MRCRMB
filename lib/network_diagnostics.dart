@@ -120,7 +120,7 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
       return;
     }
     final password = _credentialController.text;
-    final key = _savedCredentialKey ?? 'network_wifi_password_${ssid.hashCode}';
+    final key = _savedCredentialKey ?? 'network_wifi_password_${base64Url.encode(utf8.encode(ssid))}';
     if (password.isEmpty) {
       await _secureStorage.delete(key: key);
       if (mounted) setState(() => _savedCredential = null);
