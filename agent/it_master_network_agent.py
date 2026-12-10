@@ -75,7 +75,7 @@ def check_ports(ip: str) -> list[int]:
                 return port
         except OSError:
             return None
-    with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         for port in pool.map(check, PORTS):
             if port is not None:
                 opened.append(port)
@@ -115,8 +115,18 @@ def scan(network: ipaddress.IPv4Network) -> dict:
             hostname = None
         return {"ip": ip, "hostname": hostname, "mac": mac, "ports": ports,
                 "ping": alive, "latency_ms": latency}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=48) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=32) as pool:
         devices = [item for item in pool.map(inspect, hosts) if item]
+    arp.update(arp_table())
+    by_ip = {item["ip"]: item for item in devices}
+    for ip, mac in arp.items():
+        try:
+            if ipaddress.ip_address(ip) in network:
+                by_ip.setdefault(ip, {"ip": ip, "hostname": None, "mac": mac, "ports": [], "ping": False, "latency_ms": None})
+                by_ip[ip]["mac"] = mac
+        except ValueError:
+            continue
+    devices = sorted(by_ip.values(), key=lambda item: tuple(int(x) for x in item["ip"].split(".")))
     return {"network": str(network), "checked": len(hosts), "found": len(devices),
             "devices": devices, "arp_entries": len(arp), "agent_host": socket.gethostname()}
 
