@@ -21,6 +21,25 @@ class KnowledgeHubPage extends StatefulWidget {
 }
 class _KnowledgeHubPageState extends State<KnowledgeHubPage> {
  static const cats=['Windows 10/11','Astra Linux','Витакор','Программы СФР','1С','CryptoPro','СБИС','ФРМО','ФРМР','Контур','Сетевые проблемы','Принтеры и сканеры','Microsoft Office','Сочетания клавиш','Другое'];
+
+ static String suggestedFaq(String category)=>switch(category){
+  'Windows 10/11'=>'В: Где найти инструкцию для своей версии Windows?\\nО: Откройте Microsoft Learn и сверяйте выпуск и редакцию системы.\\n\\nВ: Почему окно или пункт меню отличается?\\nО: Проверьте выпуск Windows в Параметры → Система → О системе; шаги от другой версии могут отличаться.',
+  'Astra Linux'=>'В: Где взять руководство для установленной редакции?\\nО: В официальном разделе документации выберите редакцию и версию, совпадающие с установленной системой.\\n\\nВ: Можно ли использовать команды от другой редакции?\\nО: Только после проверки совместимости по официальной документации.',
+  'Витакор'=>'В: Где искать инструкцию по конкретному модулю?\\nО: В Vitacore Wiki выберите руководство для нужного рабочего места или модуля.\\n\\nВ: Будет ли инструкция работать без интернета?\\nО: Только если её текст, изображения и документы заранее сохранены локально в IT-Мастере.',
+  'Программы СФР'=>'В: Где скачать актуальную программу?\\nО: Используйте официальный раздел ПО для работодателей на сайте СФР.\\n\\nВ: Почему отчёт не принимается?\\nО: Сверьте формат и версию программы с требованиями СФР; точный ответ зависит от текста ошибки и выпуска ПО.',
+  '1С'=>'В: Где найти описание операции в конфигурации?\\nО: Откройте документацию 1С по «Зарплата и кадры государственного учреждения» и найдите нужный раздел.\\n\\nВ: Почему пункты меню отличаются?\\nО: Сверьте релиз конфигурации, редакцию и права пользователя.',
+  'CryptoPro'=>'В: Где найти руководство для CryptoPro CSP 5.0?\\nО: На официальной странице продукта выберите документацию установленной версии.\\n\\nВ: Проверка подписи и штамп — одно и то же?\\nО: Нет. Криптографическая проверка подтверждает подпись, а визуальный штамп — отдельное отображение в документе или сервисе.',
+  'СБИС'=>'В: Где найти инструкцию по нужному разделу?\\nО: В справке СБИС выберите конкретный продукт и операцию.\\n\\nВ: Почему интерфейс не совпадает?\\nО: Проверьте продукт, роль пользователя и актуальность статьи.',
+  'ФРМО'=>'В: Где открыть официальное руководство ФРМО?\\nО: Перейдите по ссылке на материал ЕГИСЗ в карточке.\\n\\nВ: Почему нельзя изменить сведения?\\nО: Проверьте роль и полномочия пользователя; редактирование доступно не всем ролям.',
+  'ФРМР'=>'В: Где найти порядок работы с карточкой сотрудника?\\nО: Используйте официальное руководство ФРМР на портале ЕГИСЗ.\\n\\nВ: Что сверить перед изменением основной должности?\\nО: Сверьте кадровые документы, даты события и статус записей; не прекращайте действующее совместительство без основания.',
+  'Контур'=>'В: Где искать инструкцию по сервису?\\nО: В базе поддержки выберите конкретный продукт Контура, например Диадок или Экстерн.\\n\\nВ: Почему статья не подходит к моему кабинету?\\nО: У разных продуктов и ролей отдельные интерфейсы и руководства.',
+  'Сетевые проблемы'=>'В: Почему компьютер подключён к сети, но сайты не открываются?\\nО: Сначала выясните, затронут один компьютер или несколько, затем сверяйте параметры подключения и DNS с документацией Windows.\\n\\nВ: Можно ли назначить IP вручную?\\nО: Только по утверждённой схеме сети; случайный адрес может вызвать конфликт.',
+  'Принтеры и сканеры'=>'В: Где скачать драйвер?\\nО: На официальном сайте производителя выберите точную модель и версию ОС. Для Canon и Pantum нужны отдельные страницы поддержки.\\n\\nВ: Почему печать работает, а сканирование нет?\\nО: Компоненты печати и сканирования могут устанавливаться отдельно; проверьте комплект ПО для своей модели.',
+  'Microsoft Office'=>'В: Где найти справку по Word или Excel?\\nО: Откройте официальный раздел Microsoft 365 и выберите приложение.\\n\\nВ: Почему формулы или команды отличаются?\\nО: Проверьте версию Office, язык интерфейса и региональные настройки.',
+  'Сочетания клавиш'=>'В: Почему сочетание клавиш не срабатывает?\\nО: Проверьте раскладку, активное окно и возможное переназначение клавиш.\\n\\nВ: Где посмотреть полный список?\\nО: Откройте официальный список сочетаний Windows по ссылке в карточке.',
+  _=>'В: Где искать проверенную инструкцию?\\nО: Используйте первоисточник, указанный в карточке, и выбирайте документ для конкретного продукта и версии.\\n\\nВ: Доступна ли карточка без интернета?\\nО: Сама карточка доступна локально; внешняя ссылка откроется только при наличии интернета.'
+ };
+
  static const Map<String,Map<String,String>> officialSources={
  'Windows 10/11':{'name':'Microsoft Learn — Windows','url':'https://learn.microsoft.com/ru-ru/windows'},
  'Astra Linux':{'name':'Astra Linux — документация','url':'https://astra.ru/info/documents/'},
@@ -62,8 +81,26 @@ class _KnowledgeHubPageState extends State<KnowledgeHubPage> {
     'source_url': 'https://wiki.vitacore.ru/',
     'updated_at': DateTime.now().toIso8601String(),
   }, where: "category = ? AND title LIKE ?", whereArgs: ['Витакор', '%первичная проверка%']);
-  // Автоматические шаблоны не добавляются: карточки создаются только из проверенных материалов.
-  // Пустая база остаётся пустой: неподтверждённые инструкции не создаём автоматически.
+
+  // Для каждого раздела создаётся карточка официального источника с FAQ.
+  // Она честно помечена как справочная: полноценные пошаговые офлайн-руководства добавляются отдельно.
+  for(final entry in officialSources.entries){
+    final count=await d.rawQuery('SELECT COUNT(*) AS n FROM knowledge_guides WHERE category=?',[entry.key]);
+    if((count.first['n'] as int? ?? 0)==0){
+      await d.insert('knowledge_guides',{
+        'category':entry.key,
+        'title':'Официальный источник и частые вопросы',
+        'summary':'Ссылка на документацию и базовые ответы. Это не заменяет локальное пошаговое руководство.',
+        'body':'Официальный источник: ${entry.value['name']}.\\n\\nОткройте ссылку «Первоисточник» для получения полной документации. Для работы без интернета в этом разделе необходимо сохранить отдельные пошаговые инструкции, скриншоты и необходимые документы. Сама ссылка не является офлайн-копией.',
+        'faq':suggestedFaq(entry.key),
+        'source_url':entry.value['url'],
+        'source_name':entry.value['name'],
+        'source_checked_at':'2026-12-10',
+        'guide_version':'Справочная карточка 1.0',
+        'updated_at':DateTime.now().toIso8601String()
+      });
+    }
+  }
 
   rows=await d.query('knowledge_guides',orderBy:'category,title'); if(mounted)setState(()=>loading=false);
  }
@@ -114,7 +151,7 @@ class _KnowledgeHubPageState extends State<KnowledgeHubPage> {
     ...pics.asMap().entries.map((e)=>ListTile(title:Text(p.basename(e.value['path']??'')),subtitle:Text((e.value['hint']??'').toString()),onTap:()async{final h=TextEditingController(text:(e.value['hint']??'').toString());final c=TextEditingController(text:(e.value['caption']??'').toString());await showDialog<void>(context:ctx,builder:(d)=>AlertDialog(title:const Text('Подпись скриншота'),content:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:c,decoration:const InputDecoration(labelText:'Подпись')),TextField(controller:h,decoration:const InputDecoration(labelText:'Куда нажать / что выделено'))]),actions:[FilledButton(onPressed:(){pics[e.key]['caption']=c.text;pics[e.key]['hint']=h.text;Navigator.pop(d);refresh((){});},child:const Text('Сохранить'))]));},trailing:IconButton(icon:const Icon(Icons.delete),onPressed:()=>refresh(()=>pics.removeAt(e.key))))),
     const Text('Изображения открываются с увеличением. Для стрелок и рамок прикрепляйте заранее размеченный скриншот; поле «Куда нажать» попадёт в инструкцию и PDF.',style:TextStyle(fontSize:12))
    ]))),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Отмена')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Сохранить'))])));
-  if(ok==true&&title.text.trim().isNotEmpty){final d=await db;final data={'category':(catController.text.trim().isEmpty?'Другое':catController.text.trim()),'title':title.text.trim(),'summary':summary.text.trim(),'body':body.text.trim(),'faq':faq.text.trim(),'shortcuts':shortcuts.text.trim(),'images':jsonEncode(pics),'source_url':sourceUrl.text.trim(),'source_name':sourceName.text.trim(),'source_checked_at':sourceChecked.text.trim(),'guide_version':guideVersion.text.trim(),'attachments':jsonEncode(files),'updated_at':DateTime.now().toIso8601String()};if(old==null){await d.insert('knowledge_guides',data);}else{await d.update('knowledge_guides',data,where:'id=?',whereArgs:[old['id']]);}await load();}
+  if(ok==true&&title.text.trim().isNotEmpty){final d=await db;final data={'category':(catController.text.trim().isEmpty?'Другое':catController.text.trim()),'title':title.text.trim(),'summary':summary.text.trim(),'body':body.text.trim(),'faq':faq.text.trim().isEmpty?suggestedFaq(catController.text.trim()):faq.text.trim(),'shortcuts':shortcuts.text.trim(),'images':jsonEncode(pics),'source_url':sourceUrl.text.trim(),'source_name':sourceName.text.trim(),'source_checked_at':sourceChecked.text.trim(),'guide_version':guideVersion.text.trim(),'attachments':jsonEncode(files),'updated_at':DateTime.now().toIso8601String()};if(old==null){await d.insert('knowledge_guides',data);}else{await d.update('knowledge_guides',data,where:'id=?',whereArgs:[old['id']]);}await load();}
   title.dispose();summary.dispose();body.dispose();shortcuts.dispose();sourceUrl.dispose();sourceName.dispose();sourceChecked.dispose();guideVersion.dispose();faq.dispose();catController.dispose();
  }
  Future<void> remove(Map<String,Object?> r)async{final yes=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Удалить инструкцию?'),content:Text(r['title'].toString()),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Отмена')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Удалить'))]));if(yes==true){await(await db).delete('knowledge_guides',where:'id=?',whereArgs:[r['id']]);await load();}}
