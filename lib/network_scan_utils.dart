@@ -56,8 +56,8 @@ List<ArpEntry> parseArpTable(Iterable<String> lines) {
     if (columns.length < 6) continue;
     final ip = columns[0];
     final mac = columns[3].toLowerCase();
-    if (!RegExp(r'^\d{1,3}(?:\.\d{1,3}){3}.hasMatch(ip) ||
-        !RegExp(r'^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}.hasMatch(mac) ||
+    if (!RegExp(r'^\\d{1,3}(?:\\.\\d{1,3}){3}$').hasMatch(ip) ||
+        !RegExp(r'^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$').hasMatch(mac) ||
         mac == '00:00:00:00:00:00') continue;
     result.add(ArpEntry(ip, mac));
   }
@@ -312,7 +312,7 @@ Future<List<ArpEntry>> readSystemArpTable() async {
   }
 }
 ).hasMatch(ip) ||
-        !RegExp(r'^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}.hasMatch(mac) ||
+        !RegExp(r'^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$').hasMatch(mac) ||
         mac == '00:00:00:00:00:00') continue;
     result.add(ArpEntry(ip, mac));
   }
