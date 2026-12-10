@@ -702,7 +702,7 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
     child: ListTile(
       leading: CircleAvatar(child: Icon(_nodeIcon(node))),
       title: Text(node.name ?? node.kind, style: const TextStyle(fontWeight: FontWeight.w600)),
-      subtitle: Text('${node.ip}\n${node.kind} · TCP: ${node.ports.isEmpty ? 'не обнаружены' : node.ports.join(', ')}' + (${node.mac == null ? '' : '\nMAC: ${node.mac}'} ) + (${node.vendor == null ? '' : ' · ${node.vendor}'})),
+      subtitle: Text('${node.ip}\n${node.kind} · TCP: ${node.ports.isEmpty ? 'не обнаружены' : node.ports.join(', ')}' + (node.mac == null ? '' : '\nMAC: ${node.mac}') + (node.vendor == null ? '' : ' · ${node.vendor}')),
       isThreeLine: true,
       trailing: node.isGateway ? const Icon(Icons.router) : null,
     ),
