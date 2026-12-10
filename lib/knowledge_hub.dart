@@ -52,8 +52,13 @@ class _KnowledgeHubPageState extends State<KnowledgeHubPage> {
  List<Map<String,dynamic>> images(Map<String,Object?> r){try{return List<Map<String,dynamic>>.from(jsonDecode((r['images']??'[]').toString()));}catch(_){return [];}}
  List<Map<String,dynamic>> attachments(Map<String,Object?> r){try{return List<Map<String,dynamic>>.from(jsonDecode((r['attachments']??'[]').toString()));}catch(_){return [];}}
  Future<void> openAttachment(Map<String,dynamic> a) async {
-  final path=(a['path']??'').toString();final f=File(path);
-  if(!await f.exists()){msg('Локальный файл не найден. Возможно, он не попал в резервную копию.');return;}
+  var path=(a['path']??'').toString();var f=File(path);
+  if(!await f.exists() && a['data']!=null){
+    final dir=await getTemporaryDirectory();final name=(a['name']??'document.bin').toString().replaceAll(RegExp(r'[^A-Za-zА-Яа-я0-9._-]+'),'_');
+    f=File(p.join(dir.path,'restored_'+DateTime.now().microsecondsSinceEpoch.toString()+'_'+name));
+    await f.writeAsBytes(base64Decode(a['data'].toString()),flush:true);path=f.path;
+  }
+  if(!await f.exists()){msg('Файл не найден и в резервной копии нет его содержимого.');return;}
   await SharePlus.instance.share(ShareParams(files:[XFile(f.path)],text:(a['name']??p.basename(path)).toString()));
  }
  Future<void> edit([Map<String,Object?>? old])async{
@@ -79,7 +84,7 @@ class _KnowledgeHubPageState extends State<KnowledgeHubPage> {
         final safe=p.basename(f.name).replaceAll(RegExp(r'[^A-Za-zА-Яа-я0-9._-]+'),'_');
         final dest=File(p.join(folder.path,DateTime.now().microsecondsSinceEpoch.toString()+'_'+safe));
         await dest.writeAsBytes(bytes,flush:true);
-        files.add({'path':dest.path,'name':f.name,'size':bytes.length,'extension':p.extension(f.name).toLowerCase(),'source':'imported'});
+        files.add({'path':dest.path,'name':f.name,'size':bytes.length,'extension':p.extension(f.name).toLowerCase(),'source':'imported','data':base64Encode(bytes)});
       }refresh((){});
     },icon:const Icon(Icons.attach_file),label:Text('Добавить PDF / DOC / другие файлы ('+files.length.toString()+')'))),
     ...files.asMap().entries.map((e)=>ListTile(title:Text((e.value['name']??'Файл').toString()),subtitle:Text('${e.value['size']??0} байт · локально'),trailing:IconButton(icon:const Icon(Icons.delete),onPressed:()=>refresh(()=>files.removeAt(e.key))))),
