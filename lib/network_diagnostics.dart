@@ -104,7 +104,8 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
       await _loadSavedCredential();
       final savedAgentToken = await _secureStorage.read(key: 'network_agent_token');
       if (savedAgentToken != null && mounted) {
-        _agentTokenController.text = savedAgentToken;\n      }
+        _agentTokenController.text = savedAgentToken;
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -559,7 +560,8 @@ class _NetworkDiagnosticsPageState extends State<NetworkDiagnosticsPage> {
                       const SizedBox(height: 6),
                       const SizedBox(height: 8),
                       SelectableText(_agentStatus, style: Theme.of(context).textTheme.bodySmall),
-                      const Divider(height: 24),\n                      const Text('Управляемый коммутатор / роутер (SNMP read-only)', style: TextStyle(fontWeight: FontWeight.w600)),
+                      const Divider(height: 24),
+                      const Text('Управляемый коммутатор / роутер (SNMP read-only)', style: TextStyle(fontWeight: FontWeight.w600)),
                       const SizedBox(height: 8),
                       TextField(controller: _snmpHostController, decoration: const InputDecoration(labelText: 'IP устройства', hintText: '192.168.1.1', border: OutlineInputBorder())),
                       const SizedBox(height: 8),
