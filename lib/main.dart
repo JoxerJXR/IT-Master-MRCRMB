@@ -2,13 +2,14 @@ import 'cartridges.dart';
 import 'revision.dart';
 import 'requests.dart';
 import 'equipment.dart';
-import 'knowledge_base.dart';
+import 'knowledge_hub.dart';
 import 'private_notes.dart';
 import 'app_info.dart';
 import 'tools_pages.dart';
 import 'global_search.dart';
 import 'work_center.dart';
 import 'advanced_tools.dart';
+import 'network_diagnostics.dart';
 import 'biometric_auth.dart';
 
 import 'package:flutter/material.dart';
@@ -654,7 +655,7 @@ class MorePage extends StatelessWidget {
         _tile(context, icon: Icons.assignment_turned_in_outlined, title: 'Рабочий центр IT',
           subtitle: 'Журнал работ, обслуживание, напоминания, история и корзина', page: const WorkCenterPage()),
         _tile(context, icon: Icons.menu_book_outlined, title: 'Инструкции и частые ошибки',
-          subtitle: 'Canon, Pantum, Windows, Office, RJ45 и диагностика', page: const KnowledgeBasePage()),
+          subtitle: 'Canon, Pantum, Windows, Office, RJ45 и диагностика', page: const KnowledgeHubPage()),
         _tile(context, icon: Icons.lock_outline, title: 'Личные заметки',
           subtitle: 'Защищённые заметки на этом телефоне', page: const PrivateNotesPage()),
         _tile(context, icon: Icons.inventory_2_outlined, title: 'Расходные материалы',
@@ -662,7 +663,7 @@ class MorePage extends StatelessWidget {
         _tile(context, icon: Icons.dashboard_customize_outlined, title: 'Расширенный IT-учёт',
           subtitle: 'Сетевое оборудование, лицензии, проверки ПК, ремонты и напоминания', page: const AdvancedToolsPage()),
         _tile(context, icon: Icons.network_check_rounded, title: 'Проверка сети',
-          subtitle: 'DNS, TCP-порты и локальные IP-адреса', page: const NetworkToolsPage()),
+          subtitle: 'Поиск устройств, карта сети, компьютерный агент и SNMP', page: const NetworkDiagnosticsPage()),
         _tile(context, icon: Icons.bar_chart_rounded, title: 'Отчёты',
           subtitle: 'Статистика и экспорт в Excel, PDF и CSV', page: const ReportsPage()),
         _tile(context, icon: Icons.backup_outlined, title: 'Резервная копия',
