@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'app_icons.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -115,7 +116,7 @@ class _EquipmentPageState extends State<EquipmentPage> {
       return matches && (filter=='Все'||e['status']==filter);
     }).toList();
     return Scaffold(
-      floatingActionButton:FloatingActionButton.extended(onPressed:()=>_edit(),icon:const Icon(Icons.add),label:const Text('Добавить')),
+      floatingActionButton:FloatingActionButton.extended(onPressed:()=>_edit(),icon:const AppIcon(Icons.add),label:const Text('Добавить')),
       body:loading?const Center(child:CircularProgressIndicator()):RefreshIndicator(
         onRefresh:_load,child:ListView(padding:const EdgeInsets.fromLTRB(16,12,16,90),children:[
           Row(children:[
@@ -124,16 +125,16 @@ class _EquipmentPageState extends State<EquipmentPage> {
             _stat('Неисправно',items.where((e)=>e['status']=='Неисправно').length,Icons.warning_amber),
           ]),
           const SizedBox(height:8),
-          OutlinedButton.icon(onPressed:_scan,icon:const Icon(Icons.qr_code_scanner),label:const Text('Сканировать QR-код оборудования')),
-          Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:_openTrash,icon:const Icon(Icons.delete_outline),label:const Text('Корзина'))),
+          OutlinedButton.icon(onPressed:_scan,icon:const AppIcon(Icons.qr_code_scanner),label:const Text('Сканировать QR-код оборудования')),
+          Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:_openTrash,icon:const AppIcon(Icons.delete_outline),label:const Text('Корзина'))),
           const SizedBox(height:8),
-          TextField(decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Поиск оборудования',border:OutlineInputBorder()),onChanged:(v)=>setState(()=>search=v)),
+          TextField(decoration:const InputDecoration(prefixIcon:AppIcon(Icons.search),hintText:'Поиск оборудования',border:OutlineInputBorder()),onChanged:(v)=>setState(()=>search=v)),
           const SizedBox(height:10),
           Wrap(spacing:7,children:['Все','Исправно','Неисправно','На обслуживании'].map((v)=>ChoiceChip(label:Text(v),selected:filter==v,onSelected:(_)=>setState(()=>filter=v))).toList()),
           const SizedBox(height:10),
           if(visible.isEmpty) const Padding(padding:EdgeInsets.only(top:45),child:Text('Записей пока нет. Нажмите «Добавить».',textAlign:TextAlign.center))
           else ...visible.map((e)=>Card(elevation:0,margin:const EdgeInsets.only(bottom:8),child:ListTile(
-            leading:CircleAvatar(child:Icon(_icon(e['category'] as String))),
+            leading:CircleAvatar(child:AppIcon(_icon(e['category'] as String))),
             title:Text(e['title'] as String,style:const TextStyle(fontWeight:FontWeight.w600)),
             subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               if((e['model'] as String).isNotEmpty)Text('Модель: ${e['model']}'),
@@ -143,14 +144,14 @@ class _EquipmentPageState extends State<EquipmentPage> {
             ]),
             isThreeLine:true,onTap:()=>_edit(e),
             trailing:PopupMenuButton<String>(onSelected:(v){if(v=='edit')_edit(e);if(v=='delete')_delete(e);if(v=='qr')_showQr(e);if(v=='history')Navigator.push(context,MaterialPageRoute(builder:(_)=>WorkCenterPage(initialEquipment:e['title'].toString())));},itemBuilder:(_)=>const [
-              PopupMenuItem(value:'qr',child:ListTile(leading:Icon(Icons.qr_code),title:Text('Показать QR-код'),contentPadding:EdgeInsets.zero)),
+              PopupMenuItem(value:'qr',child:ListTile(leading:AppIcon(Icons.qr_code),title:Text('Показать QR-код'),contentPadding:EdgeInsets.zero)),
               PopupMenuItem(value:'history',child:Text('История работ и обслуживания')),
               PopupMenuItem(value:'edit',child:Text('Редактировать')),
               PopupMenuItem(value:'delete',child:Text('Удалить'))])))),
         ])));
   }
 
-  Widget _stat(String label,int n,IconData icon)=>Expanded(child:Card(elevation:0,child:Padding(padding:const EdgeInsets.all(8),child:Column(children:[Icon(icon),Text('$n',style:const TextStyle(fontWeight:FontWeight.bold,fontSize:19)),Text(label,style:const TextStyle(fontSize:11))]))));
+  Widget _stat(String label,int n,IconData icon)=>Expanded(child:Card(elevation:0,child:Padding(padding:const EdgeInsets.all(8),child:Column(children:[AppIcon(icon),Text('$n',style:const TextStyle(fontWeight:FontWeight.bold,fontSize:19)),Text(label,style:const TextStyle(fontSize:11))]))));
   IconData _icon(String c)=>c=='Принтер'?Icons.print:c=='Компьютер'||c=='Ноутбук'?Icons.computer:c=='Монитор'?Icons.monitor:c=='Сетевое оборудование'?Icons.router:Icons.devices_other;
 }
 
@@ -173,12 +174,12 @@ class EquipmentQrPage extends StatelessWidget {
         IconButton(
           tooltip:'Скачать QR-код',
           onPressed:()=>QrExport.download(context,data:code,fileName:_fileName,title:(item['title']??'Оборудование').toString(),fields:{'Категория':(item['category']??'').toString(),'Модель':(item['model']??'').toString(),'Инвентарный номер':(item['inventory_number']??'').toString(),'Серийный номер':(item['serial_number']??'').toString(),'Местонахождение':(item['location']??'').toString(),'Состояние':(item['status']??'').toString(),'Причина неисправности':(item['fault_reason']??'').toString(),'Примечание':(item['note']??'').toString(),'ID':(item['id']??'').toString()}),
-          icon:const Icon(Icons.download),
+          icon:const AppIcon(Icons.download),
         ),
         IconButton(
           tooltip:'Поделиться QR-кодом',
           onPressed:()=>QrExport.share(context,data:code,fileName:_fileName,title:(item['title']??'Оборудование').toString(),fields:{'Категория':(item['category']??'').toString(),'Модель':(item['model']??'').toString(),'Инвентарный номер':(item['inventory_number']??'').toString(),'Серийный номер':(item['serial_number']??'').toString(),'Местонахождение':(item['location']??'').toString(),'Состояние':(item['status']??'').toString(),'Причина неисправности':(item['fault_reason']??'').toString(),'Примечание':(item['note']??'').toString(),'ID':(item['id']??'').toString()},text:'Оборудование: ${item['title'] ?? ''}'),
-          icon:const Icon(Icons.share),
+          icon:const AppIcon(Icons.share),
         ),
       ],
     ),
@@ -199,14 +200,14 @@ class EquipmentQrPage extends StatelessWidget {
             onPressed:()=>QrExport.download(context,data:code,fileName:_fileName,
               title:(item['title']??'Оборудование').toString(),
               fields:{'Категория':(item['category']??'').toString(),'Модель':(item['model']??'').toString(),'Инвентарный номер':(item['inventory_number']??'').toString(),'Серийный номер':(item['serial_number']??'').toString(),'Местонахождение':(item['location']??'').toString(),'Состояние':(item['status']??'').toString(),'Причина неисправности':(item['fault_reason']??'').toString(),'Примечание':(item['note']??'').toString(),'ID':(item['id']??'').toString()}),
-            icon:const Icon(Icons.download),label:const Text('Скачать'),
+            icon:const AppIcon(Icons.download),label:const Text('Скачать'),
           )),
           const SizedBox(width:12),
           Expanded(child:FilledButton.icon(
             onPressed:()=>QrExport.share(context,data:code,fileName:_fileName,
               title:(item['title']??'Оборудование').toString(),
               fields:{'Категория':(item['category']??'').toString(),'Модель':(item['model']??'').toString(),'Инвентарный номер':(item['inventory_number']??'').toString(),'Серийный номер':(item['serial_number']??'').toString(),'Местонахождение':(item['location']??'').toString(),'Состояние':(item['status']??'').toString(),'Причина неисправности':(item['fault_reason']??'').toString(),'Примечание':(item['note']??'').toString(),'ID':(item['id']??'').toString()},text:'Карточка оборудования: ${item['title'] ?? ''}'),
-            icon:const Icon(Icons.share),label:const Text('Поделиться'),
+            icon:const AppIcon(Icons.share),label:const Text('Поделиться'),
           )),
         ]),
       ],
@@ -296,6 +297,6 @@ class _EquipmentEditPageState extends State<EquipmentEditPage>{
         const SizedBox(height:11),
         TextFormField(controller:fault,maxLines:3,decoration:const InputDecoration(labelText:'Причина неисправности *',border:OutlineInputBorder()),validator:(v)=>status=='Неисправно'&&(v==null||v.trim().isEmpty)?'Опишите неисправность':null)],
       const SizedBox(height:11),_field(note,'Примечание',lines:3),
-      const SizedBox(height:18),FilledButton.icon(onPressed:_save,icon:const Icon(Icons.save),label:const Text('Сохранить')),
+      const SizedBox(height:18),FilledButton.icon(onPressed:_save,icon:const AppIcon(Icons.save),label:const Text('Сохранить')),
     ])));
 }
