@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'app_icons.dart';
 import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -379,7 +380,7 @@ class _CartridgesPageState extends State<CartridgesPage> {
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openNew,
-        icon: const Icon(Icons.add),
+        icon: const AppIcon(Icons.add),
         label: const Text('Принять картридж'),
       ),
       body: loading
@@ -412,10 +413,10 @@ class _CartridgesPageState extends State<CartridgesPage> {
                   ),
                   Card(
                     child: ListTile(
-                      leading: const Icon(Icons.qr_code_scanner),
+                      leading: const AppIcon(Icons.qr_code_scanner),
                       title: const Text('Сканировать QR картриджа'),
                       subtitle: const Text('Открыть карточку по наклейке'),
-                      trailing: const Icon(Icons.chevron_right),
+                      trailing: const AppIcon(Icons.chevron_right),
                       onTap: () async {
                         await Navigator.push(context, MaterialPageRoute(builder: (_) => const CartridgeScannerPage()));
                         await _load();
@@ -423,7 +424,7 @@ class _CartridgesPageState extends State<CartridgesPage> {
                     ),
                   ),
                   Align(alignment: Alignment.centerRight, child: TextButton.icon(
-                    onPressed: _openTrash, icon: const Icon(Icons.delete_outline), label: const Text('Корзина'),
+                    onPressed: _openTrash, icon: const AppIcon(Icons.delete_outline), label: const Text('Корзина'),
                   )),
                   const SizedBox(height: 18),
                   SingleChildScrollView(
@@ -450,7 +451,7 @@ class _CartridgesPageState extends State<CartridgesPage> {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         Text('Выбрано картриджей: ${selectedIds.length}'),
                         if (selectedIds.every((id) => cartridges.any((c) => c['id'] == id && c['status'] == 'Принят')))
-                          FilledButton.icon(onPressed: () => _batch('Отправка на заправку'), icon: const Icon(Icons.local_shipping), label: const Text('Отправить выбранные на заправку')),
+                          FilledButton.icon(onPressed: () => _batch('Отправка на заправку'), icon: const AppIcon(Icons.local_shipping), label: const Text('Отправить выбранные на заправку')),
                         if (selectedIds.every((id) => cartridges.any((c) => c['id'] == id && c['status'] == 'На заправке')))
                           const Padding(
                             padding: EdgeInsets.symmetric(vertical: 6),
@@ -465,7 +466,7 @@ class _CartridgesPageState extends State<CartridgesPage> {
                       padding: const EdgeInsets.only(top: 70),
                       child: Column(
                         children: [
-                          Icon(Icons.print_outlined, size: 64, color: Theme.of(context).colorScheme.outline),
+                          AppIcon(Icons.print_outlined, size: 64, color: Theme.of(context).colorScheme.outline),
                           const SizedBox(height: 12),
                           const Text('Картриджей пока нет', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
                           const SizedBox(height: 6),
@@ -515,7 +516,7 @@ class CartridgeQrPage extends StatelessWidget {
                 'Статус': (cartridge['status'] ?? '').toString(),
                 'Примечание': (cartridge['note'] ?? '').toString(), 'ID': id.toString(),
               }),
-            icon: const Icon(Icons.download),
+            icon: const AppIcon(Icons.download),
           ),
           IconButton(
             tooltip: 'Поделиться QR-кодом',
@@ -530,7 +531,7 @@ class CartridgeQrPage extends StatelessWidget {
                 'Статус': (cartridge['status'] ?? '').toString(),
                 'Примечание': (cartridge['note'] ?? '').toString(), 'ID': id.toString(),
               }, text: 'Карточка картриджа: $model, номер $code'),
-            icon: const Icon(Icons.share),
+            icon: const AppIcon(Icons.share),
           ),
         ],
       ),
@@ -580,7 +581,7 @@ class CartridgeQrPage extends StatelessWidget {
                               'Статус': (cartridge['status'] ?? '').toString(),
                               'Примечание': (cartridge['note'] ?? '').toString(), 'ID': id.toString(),
                             }),
-                          icon: const Icon(Icons.download),
+                          icon: const AppIcon(Icons.download),
                           label: const Text('Скачать'),
                         ),
                       ),
@@ -603,7 +604,7 @@ class CartridgeQrPage extends StatelessWidget {
                             },
                             text: 'Карточка картриджа: $model, номер $code',
                           ),
-                          icon: const Icon(Icons.share),
+                          icon: const AppIcon(Icons.share),
                           label: const Text('Поделиться'),
                         ),
                       ),
@@ -686,7 +687,7 @@ class _SummaryCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
         child: Column(
           children: [
-            Icon(icon, size: 21, color: Theme.of(context).colorScheme.primary),
+            AppIcon(icon, size: 21, color: Theme.of(context).colorScheme.primary),
             const SizedBox(height: 6),
             Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
             Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10)),
@@ -736,7 +737,7 @@ class _CartridgeTile extends StatelessWidget {
             ],
           ),
         ),
-        trailing: const Icon(Icons.chevron_right),
+        trailing: const AppIcon(Icons.chevron_right),
         onTap: () async {
           await Navigator.push(
             context,
@@ -828,7 +829,7 @@ class _CartridgeIntakePageState extends State<CartridgeIntakePage> {
             const SizedBox(height: 20),
             FilledButton.icon(
               onPressed: saving ? null : _save,
-              icon: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.save),
+              icon: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const AppIcon(Icons.save),
               label: Text(saving ? 'Сохранение...' : 'Сохранить приём'),
             ),
           ],
@@ -922,7 +923,7 @@ class _CartridgeDetailsPageState extends State<CartridgeDetailsPage> {
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Отмена')),
           FilledButton.tonalIcon(
             onPressed: () => Navigator.pop(ctx, true),
-            icon: const Icon(Icons.delete_outline),
+            icon: const AppIcon(Icons.delete_outline),
             label: const Text('Удалить'),
           ),
         ],
@@ -964,7 +965,7 @@ class _CartridgeDetailsPageState extends State<CartridgeDetailsPage> {
           IconButton(
             tooltip: 'Удалить картридж',
             onPressed: _deleteCartridge,
-            icon: const Icon(Icons.delete_outline),
+            icon: const AppIcon(Icons.delete_outline),
           ),
         ],
       ),
@@ -986,7 +987,7 @@ class _CartridgeDetailsPageState extends State<CartridgeDetailsPage> {
                       IconButton(
                         tooltip: 'Изменить номер',
                         onPressed: _editCode,
-                        icon: const Icon(Icons.edit_outlined),
+                        icon: const AppIcon(Icons.edit_outlined),
                       ),
                     ],
                   ),
@@ -1001,7 +1002,7 @@ class _CartridgeDetailsPageState extends State<CartridgeDetailsPage> {
                     onPressed: () => Navigator.push(context, MaterialPageRoute(
                       builder: (_) => CartridgeQrPage(cartridge: item),
                     )),
-                    icon: const Icon(Icons.qr_code_2),
+                    icon: const AppIcon(Icons.qr_code_2),
                     label: const Text('Показать QR-код и наклейку'),
                   ),
                 ],
@@ -1012,19 +1013,19 @@ class _CartridgeDetailsPageState extends State<CartridgeDetailsPage> {
           if (status == 'Принят' || status == 'Готов к выдаче')
             FilledButton.icon(
               onPressed: () => _movement(status == 'Принят' ? 'Отправка на заправку' : 'Выдача'),
-              icon: const Icon(Icons.local_shipping_outlined),
+              icon: const AppIcon(Icons.local_shipping_outlined),
               label: Text(status == 'Принят' ? 'Отправить на заправку' : 'Выдать сотруднику'),
             )
           else if (status == 'На заправке')
             FilledButton.icon(
               onPressed: () => _movement('Получение из заправки'),
-              icon: const Icon(Icons.inventory_2_outlined),
+              icon: const AppIcon(Icons.inventory_2_outlined),
               label: const Text('Получить из заправки'),
             )
           else if (status == 'Выдан')
             FilledButton.icon(
               onPressed: () => _movement('Повторный приём'),
-              icon: const Icon(Icons.replay_circle_filled_outlined),
+              icon: const AppIcon(Icons.replay_circle_filled_outlined),
               label: const Text('Принять на заправку повторно'),
             ),
           const SizedBox(height: 20),
@@ -1123,7 +1124,7 @@ class _CartridgeMovementPageState extends State<CartridgeMovementPage> {
             const SizedBox(height: 20),
             FilledButton.icon(
               onPressed: saving ? null : _save,
-              icon: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.save),
+              icon: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const AppIcon(Icons.save),
               label: Text(
               saving
                   ? 'Сохранение...'
@@ -1184,7 +1185,7 @@ class _DateField extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: OutlinedButton.icon(
-      icon: const Icon(Icons.calendar_month),
+      icon: const AppIcon(Icons.calendar_month),
       label: Text('Дата: ${DateFormat('dd.MM.yyyy HH:mm').format(value)}'),
       onPressed: () async {
         final day = await showDatePicker(context: context, initialDate: value, firstDate: DateTime(2020), lastDate: DateTime(2100));
