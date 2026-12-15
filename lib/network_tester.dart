@@ -60,22 +60,24 @@ class _NetworkTesterPageState extends State<NetworkTesterPage> {
     try {
       final info = NetworkInfo();
       final values = await Future.wait([
-        info.getWifiGatewayIP(), info.getWifiSubmask(), info.getWifiDNS1(), info.getWifiDNS2(),
+        info.getWifiGatewayIP(),
+        info.getWifiSubmask(),
       ]);
       if (!mounted) return;
       setState(() {
         wifiGateway = values[0] ?? 'Недоступен в Android';
         wifiMask = values[1] ?? 'Недоступна в Android';
-        wifiDns1 = values[2] ?? 'Недоступен в Android';
-        wifiDns2 = values[3] ?? 'Не задан';
+        // network_info_plus does not expose DNS server addresses.
+        wifiDns1 = 'Не предоставляется Android API';
+        wifiDns2 = 'Не предоставляется Android API';
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
         wifiGateway = 'Ошибка чтения';
         wifiMask = 'Ошибка чтения';
-        wifiDns1 = 'Ошибка чтения';
-        wifiDns2 = 'Ошибка чтения';
+        wifiDns1 = 'Не предоставляется Android API';
+        wifiDns2 = 'Не предоставляется Android API';
       });
     }
   }
