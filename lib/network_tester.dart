@@ -497,7 +497,7 @@ class _NetworkTesterPageState extends State<NetworkTesterPage> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Сетевой диагностический центр'), actions: [
-        IconButton(tooltip: 'Обновить', onPressed: busy || scanning ? null : loadInterfaces, icon: const Icon(Icons.refresh)),
+        IconButton(tooltip: 'Обновить', onPressed: busy || scanning ? null : () { loadInterfaces(); loadWifiDetails(); }, icon: const Icon(Icons.refresh)),
         IconButton(tooltip: 'Поделиться отчётом', onPressed: checks.isEmpty && devices.isEmpty ? null : shareReport, icon: const Icon(Icons.ios_share)),
       ]),
       body: ListView(padding: const EdgeInsets.all(16), children: [
