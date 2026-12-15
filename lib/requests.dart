@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'app_icons.dart';
 import 'package:intl/intl.dart';
 import 'cartridges.dart';
 
@@ -65,7 +66,7 @@ class _RequestsPageState extends State<RequestsPage> {
       return text.contains(q);
     }).toList();
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(onPressed: _create, icon: const Icon(Icons.add), label: const Text('Новая заявка')),
+      floatingActionButton: FloatingActionButton.extended(onPressed: _create, icon: const AppIcon(Icons.add), label: const Text('Новая заявка')),
       body: loading ? const Center(child: CircularProgressIndicator()) : RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 90), children: [
@@ -78,8 +79,8 @@ class _RequestsPageState extends State<RequestsPage> {
           ]),
           const SizedBox(height: 14),
           TextField(controller: searchController, onChanged: (v) => setState(() => search = v),
-            decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: 'Поиск по заявкам',
-              border: const OutlineInputBorder(), suffixIcon: search.isEmpty ? null : IconButton(icon: const Icon(Icons.clear), onPressed: () { searchController.clear(); setState(() => search = ''); }))),
+            decoration: InputDecoration(prefixIcon: const AppIcon(Icons.search), hintText: 'Поиск по заявкам',
+              border: const OutlineInputBorder(), suffixIcon: search.isEmpty ? null : IconButton(icon: const AppIcon(Icons.clear), onPressed: () { searchController.clear(); setState(() => search = ''); }))),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(value: filter, decoration: const InputDecoration(labelText: 'Статус', border: OutlineInputBorder(), isDense: true),
             items: ['Все', ...requestStatuses].map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
@@ -100,7 +101,7 @@ class _RequestCount extends StatelessWidget {
   const _RequestCount({required this.title, required this.count, required this.icon});
   @override
   Widget build(BuildContext context) => Card(elevation: 0, child: Padding(padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 5),
-    child: Column(children: [Icon(icon, color: Theme.of(context).colorScheme.primary), const SizedBox(height: 5),
+    child: Column(children: [AppIcon(icon, color: Theme.of(context).colorScheme.primary), const SizedBox(height: 5),
       Text('$count', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
       Text(title, style: Theme.of(context).textTheme.bodySmall)])));
 }
@@ -113,7 +114,7 @@ class _RequestTile extends StatelessWidget {
     onTap: onTap, leading: CircleAvatar(child: Text('#${request['id']}', style: const TextStyle(fontSize: 11))),
     title: Text(request['description'] as String, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
     subtitle: Text('${request['department']} · ${request['category']}\n${_requestDate(request['created_at'] as String)} · ${request['status']} · ${request['priority']}'),
-    trailing: const Icon(Icons.chevron_right), isThreeLine: true));
+    trailing: const AppIcon(Icons.chevron_right), isThreeLine: true));
 }
 
 class RequestFormPage extends StatefulWidget {
@@ -164,7 +165,7 @@ class _RequestFormPageState extends State<RequestFormPage> {
       OutlinedButton.icon(onPressed: () async {
         final d = await showDatePicker(context: context, initialDate: createdAt, firstDate: DateTime(2020), lastDate: DateTime(2100));
         if (d != null && mounted) setState(() => createdAt = DateTime(d.year, d.month, d.day, createdAt.hour, createdAt.minute));
-      }, icon: const Icon(Icons.calendar_month), label: Text('Дата: ${DateFormat('dd.MM.yyyy HH:mm').format(createdAt)}')),
+      }, icon: const AppIcon(Icons.calendar_month), label: Text('Дата: ${DateFormat('dd.MM.yyyy HH:mm').format(createdAt)}')),
       const SizedBox(height: 12),
       Text('Заявитель', style: Theme.of(context).textTheme.titleMedium),
       _field(department, 'Отделение', required: true), _field(requester, 'ФИО заявителя'), _field(room, 'Номер кабинета'),
@@ -182,7 +183,7 @@ class _RequestFormPageState extends State<RequestFormPage> {
       Text('Исполнение', style: Theme.of(context).textTheme.titleMedium),
       _field(executor, 'Исполнитель (можно заполнить позже)'),
       const SizedBox(height: 8),
-      FilledButton.icon(onPressed: saving ? null : _save, icon: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.save),
+      FilledButton.icon(onPressed: saving ? null : _save, icon: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const AppIcon(Icons.save),
         label: Text(saving ? 'Сохранение...' : 'Зарегистрировать заявку')),
     ])));
 }
@@ -263,15 +264,15 @@ class _RequestDetailsPageState extends State<RequestDetailsPage> {
       const SizedBox(height: 8),
       Text('Результат выполненных работ', style: Theme.of(context).textTheme.titleMedium),
       TextField(controller: resolution, maxLines: 2, decoration: const InputDecoration(border: OutlineInputBorder(), hintText: 'Что было сделано')),
-      Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: _resolution, icon: const Icon(Icons.save_outlined), label: const Text('Сохранить результат'))),
+      Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: _resolution, icon: const AppIcon(Icons.save_outlined), label: const Text('Сохранить результат'))),
       const Divider(height: 28),
       Text('Комментарий / ход работ', style: Theme.of(context).textTheme.titleMedium),
       TextField(controller: comment, maxLines: 2, decoration: const InputDecoration(border: OutlineInputBorder(), hintText: 'Добавить запись в журнал')),
-      Align(alignment: Alignment.centerRight, child: FilledButton.icon(onPressed: _comment, icon: const Icon(Icons.add_comment), label: const Text('Добавить'))),
+      Align(alignment: Alignment.centerRight, child: FilledButton.icon(onPressed: _comment, icon: const AppIcon(Icons.add_comment), label: const Text('Добавить'))),
       const Divider(height: 28),
       Text('История заявки', style: Theme.of(context).textTheme.titleMedium),
       if (history.isEmpty) const Text('История пока пуста.'),
-      ...history.map((h) => ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.history),
+      ...history.map((h) => ListTile(contentPadding: EdgeInsets.zero, leading: const AppIcon(Icons.history),
         title: Text(h['action'] as String), subtitle: Text('${_requestDate(h['date'] as String)}\n${h['details']}'))),
     ]));
 }
