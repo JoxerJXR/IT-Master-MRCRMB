@@ -40,6 +40,14 @@ jobs:
       - name: Create Android project
         run: flutter create . --platforms=android --org ru.mrcmrb
 
+      - name: Configure Android network permissions
+        run: |
+          sed -i '/<manifest /a\    <uses-permission android:name="android.permission.INTERNET" />' android/app/src/main/AndroidManifest.xml
+          sed -i '/<manifest /a\    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />' android/app/src/main/AndroidManifest.xml
+          sed -i '/<manifest /a\    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />' android/app/src/main/AndroidManifest.xml
+          sed -i '/<manifest /a\    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />' android/app/src/main/AndroidManifest.xml
+          sed -i 's/<application /<application android:usesCleartextTraffic="true" /' android/app/src/main/AndroidManifest.xml
+
       - name: Configure permanent Android signing
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -144,12 +152,7 @@ jobs:
           MAIN_ACTIVITY=$(find android/app/src/main -name MainActivity.kt -o -name MainActivity.java | head -n 1)
           if [ -z "$MAIN_ACTIVITY" ]; then echo "MainActivity not found"; exit 1; fi
           sed -i 's/FlutterActivity/FlutterFragmentActivity/g' "$MAIN_ACTIVITY"
-          sed -i '/<manifest /a\    <uses-permission android:name="android.permission.INTERNET" />' android/app/src/main/AndroidManifest.xml
-          sed -i '/<manifest /a\    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />' android/app/src/main/AndroidManifest.xml
           sed -i '/<manifest /a\    <uses-permission android:name="android.permission.USE_BIOMETRIC" />' android/app/src/main/AndroidManifest.xml
-          mkdir -p android/app/src/main/res/xml
-          cp tooling/network_security_config.xml android/app/src/main/res/xml/network_security_config.xml
-          sed -i 's|<application|<application android:networkSecurityConfig="@xml/network_security_config"|' android/app/src/main/AndroidManifest.xml
 
       - name: Create custom app icon
         run: |
@@ -182,8 +185,10 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
-      - name: Validate Windows agent Python syntax
-        run: python3 -m py_compile windows_agent/agent.py
+      - name: Validate network agent and SNMP tests
+        run: |
+          python3 -m py_compile agent/it_master_network_agent.py agent/snmp_v1.py
+          python3 -m unittest discover -s agent -p 'test_*.py' -v
 
       - name: Analyze Dart code
         run: flutter analyze --no-fatal-infos
@@ -194,9 +199,9 @@ jobs:
       - name: Build versioned APK
         run: |
           flutter build apk --release \
-            --build-name=2.1.1 \
+            --build-name=2.3.0 \
             --build-number=${{ github.run_number }} \
-            --dart-define=APP_VERSION=2.1.1+${{ github.run_number }}
+            --dart-define=APP_VERSION=2.3.0+${{ github.run_number }}
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
