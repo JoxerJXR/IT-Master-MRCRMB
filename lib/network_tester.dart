@@ -30,7 +30,7 @@ class _NetworkTesterPageState extends State<NetworkTesterPage> {
   String status = 'Проверка ещё не запускалась';
   String summary = 'Запустите полную проверку, чтобы проверить сеть телефона, DNS и интернет.';
   String? subnet;
-  static const ports = [80, 443, 445, 3389, 9100];
+  static const ports = [80, 443, 445, 3389, 515, 631, 9100, 8765];
   static const historyKey = 'it_master_network_history_v1';
 
   @override
@@ -566,7 +566,7 @@ class _NetworkTesterPageState extends State<NetworkTesterPage> {
         Card(elevation: 0, child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(subnet ?? 'Подсеть будет определена по IPv4-адресу телефона.'),
           const SizedBox(height: 6),
-          const Text('Проверяются адреса предполагаемой сети /24 и TCP-порты 80, 443, 445, 3389 и 9100. Устройства с другими службами могут не отображаться.'),
+          const Text('Проверяются адреса предполагаемой сети /24 и TCP-порты 80, 443, 445, 3389, 515, 631, 9100 и 8765. 515/631/9100 — распространённые службы печати; 8765 — порт IT-Мастер Windows-агента. Устройства с другими службами могут не отображаться.'),
           if (scanning) ...[
             const SizedBox(height: 12),
             LinearProgressIndicator(value: progress / 254),
