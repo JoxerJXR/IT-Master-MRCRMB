@@ -1,0 +1,8 @@
+# Per-PC agent credentials and private TLS material
+agent_config.json
+*.key
+*.pem
+*.p12
+*.pfx
+*.crt
+*.cer
