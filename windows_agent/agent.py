@@ -24,7 +24,7 @@ def load_config() -> dict:
         CONFIG.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
         try: os.chmod(CONFIG, 0o600)
         except OSError: pass
-        print("Создан agent_config.json. Сохраните ключ доступа из поля token.")
+        print("Создан agent_config.json. Ключ доступа (сохраните его в IT-Мастер): " + cfg["token"])
         return cfg
     return json.loads(CONFIG.read_text(encoding="utf-8"))
 
