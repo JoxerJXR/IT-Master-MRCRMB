@@ -2,7 +2,7 @@
 name: it_master
 description: Персональный помощник IT-специалиста МРЦРМБ
 publish_to: 'none'
-version: 2.2.0+93
+version: 2.3.0+94
 
 environment:
   sdk: '>=3.5.0 <4.0.0'
@@ -20,6 +20,11 @@ dependencies:
   file_picker: ^10.3.3
   flutter_secure_storage: ^9.2.4
   local_auth: ^3.0.2
+  network_info_plus: ^6.1.4
+  permission_handler: ^11.3.1
+  printing: ^5.14.2
+  cross_file: ^0.3.4+2
+  url_launcher: ^6.3.2
   shared_preferences: ^2.5.3
   qr_flutter: ^4.1.0
   mobile_scanner: ^7.1.2
