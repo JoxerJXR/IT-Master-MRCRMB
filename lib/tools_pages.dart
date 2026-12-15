@@ -13,6 +13,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:sqflite/sqflite.dart';
 
 import 'cartridges.dart';
+import 'network_tester.dart';
 
 class ConsumablesPage extends StatefulWidget {
   const ConsumablesPage({super.key});
@@ -228,76 +229,10 @@ class _StockStat extends StatelessWidget {
     child: Column(children: [Icon(icon), Text(value, style: Theme.of(context).textTheme.titleLarge), Text(label)])));
 }
 
-class NetworkToolsPage extends StatefulWidget {
+class NetworkToolsPage extends StatelessWidget {
   const NetworkToolsPage({super.key});
   @override
-  State<NetworkToolsPage> createState() => _NetworkToolsPageState();
-}
-
-class _NetworkToolsPageState extends State<NetworkToolsPage> {
-  final host = TextEditingController(text: '192.168.1.1');
-  final port = TextEditingController(text: '80');
-  bool checking = false;
-  String result = 'Введите IP-адрес или имя узла и порт для проверки TCP-соединения.';
-  List<String> addresses = [];
-
-  Future<void> _local() async {
-    try {
-      final interfaces = await NetworkInterface.list(includeLoopback: false, type: InternetAddressType.IPv4);
-      if (!mounted) return;
-      setState(() => addresses = interfaces.expand((i) => i.addresses.map((a) => '${i.name}: ${a.address}')).toList());
-    } catch (e) {
-      if (mounted) setState(() => addresses = ['Не удалось получить адреса: $e']);
-    }
-  }
-
-  Future<void> _check() async {
-    final h = host.text.trim();
-    final p = int.tryParse(port.text.trim());
-    if (h.isEmpty || p == null || p < 1 || p > 65535) {
-      setState(() => result = 'Укажите корректный адрес и порт от 1 до 65535.');
-      return;
-    }
-    setState(() { checking = true; result = 'Проверка DNS и TCP-порта…'; });
-    final lines = <String>[];
-    try {
-      final resolved = await InternetAddress.lookup(h).timeout(const Duration(seconds: 5));
-      lines.add('DNS: успешно. Адреса: ${resolved.map((a) => a.address).join(', ')}');
-    } catch (e) {
-      lines.add('DNS: ошибка или узел не найден ($e)');
-    }
-    try {
-      final socket = await Socket.connect(h, p, timeout: const Duration(seconds: 4));
-      socket.destroy();
-      lines.add('TCP порт $p: ДОСТУПЕН');
-    } catch (e) {
-      lines.add('TCP порт $p: недоступен или соединение отклонено ($e)');
-    }
-    if (mounted) setState(() { result = lines.join('\n'); checking = false; });
-  }
-
-  @override
-  void initState() { super.initState(); _local(); }
-  @override
-  void dispose() { host.dispose(); port.dispose(); super.dispose(); }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Проверка сети')),
-    body: ListView(padding: const EdgeInsets.all(16), children: [
-      const Card(child: Padding(padding: EdgeInsets.all(12), child: Text('Проверка выполняет DNS-разрешение и TCP-подключение к выбранному порту. Это не ICMP ping: закрытый порт не означает, что устройство выключено.'))),
-      TextField(controller: host, decoration: const InputDecoration(labelText: 'IP-адрес или имя узла', border: OutlineInputBorder())),
-      const SizedBox(height: 10),
-      TextField(controller: port, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'TCP-порт (например 80, 443, 445, 9100)', border: OutlineInputBorder())),
-      const SizedBox(height: 12),
-      FilledButton.icon(onPressed: checking ? null : _check, icon: const Icon(Icons.network_check), label: Text(checking ? 'Проверка…' : 'Проверить соединение')),
-      const SizedBox(height: 14),
-      Card(child: Padding(padding: const EdgeInsets.all(14), child: SelectableText(result))),
-      const SizedBox(height: 12),
-      Text('Локальные IPv4-адреса', style: Theme.of(context).textTheme.titleMedium),
-      if (addresses.isEmpty) const Text('Адреса не обнаружены.'),
-      ...addresses.map((a) => ListTile(dense: true, leading: const Icon(Icons.lan), title: SelectableText(a))),
-      OutlinedButton.icon(onPressed: _local, icon: const Icon(Icons.refresh), label: const Text('Обновить адреса')),
-    ]));
+  Widget build(BuildContext context) => const NetworkTesterPage();
 }
 
 class ReportsPage extends StatefulWidget {
