@@ -156,6 +156,39 @@ class _NetworkTesterPageState extends State<NetworkTesterPage> {
     await saveHistory(summary);
   }
 
+  Future<_Check> tcpStability(String address, int number) async {
+    final samples = <int>[];
+    var failed = 0;
+    for (var i = 0; i < 5; i++) {
+      Socket? socket;
+      final sw = Stopwatch()..start();
+      try {
+        socket = await Socket.connect(address, number, timeout: const Duration(milliseconds: 1500));
+        sw.stop();
+        samples.add(sw.elapsedMilliseconds);
+      } catch (_) {
+        sw.stop();
+        failed++;
+      } finally {
+        socket?.destroy();
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 180));
+    }
+    if (samples.isEmpty) {
+      return _Check('Стабильность TCP', false, '0 из 5 соединений успешно',
+        'Ни одна из пяти попыток не установила TCP-соединение. Проверьте адрес, порт, службу и сетевые ограничения.', Duration.zero);
+    }
+    final sorted = List<int>.from(samples)..sort();
+    final average = (samples.reduce((a, b) => a + b) / samples.length).round();
+    final spread = sorted.last - sorted.first;
+    final ok = failed == 0 && spread <= 150;
+    return _Check('Стабильность TCP', ok,
+      'Успешно: ' + samples.length.toString() + '/5 · среднее: ' + average.toString() +
+      ' мс · разброс: ' + spread.toString() + ' мс · неудач: ' + failed.toString(),
+      'Выполнено пять отдельных попыток установить TCP-соединение. Среднее показывает время установки соединения, разброс — разницу между самым быстрым и медленным ответом. Неудачные попытки отражены отдельно. Это прикладная TCP-проверка, а не ICMP ping и не измерение потери IP-пакетов. Большой разброс может указывать на нестабильный канал, загруженный сервер или фильтрацию.',
+      Duration(milliseconds: samples.reduce((a, b) => a + b)));
+  }
+
   Future<void> checkTarget() async {
     final address = host.text.trim();
     final number = int.tryParse(port.text.trim());
@@ -179,6 +212,7 @@ class _NetworkTesterPageState extends State<NetworkTesterPage> {
         'Проверьте написание имени или IP. Для компьютера попробуйте его IP-адрес или полное DNS-имя.', Duration.zero));
     }
     result.add(await tcpCheck(address, number));
+    result.add(await tcpStability(address, number));
     if (!mounted) return;
     setState(() {
       checks.addAll(result);
