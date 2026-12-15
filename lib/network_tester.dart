@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,6 +14,12 @@ class NetworkTesterPage extends StatefulWidget {
 class _NetworkTesterPageState extends State<NetworkTesterPage> {
   final host = TextEditingController(text: '192.168.1.1');
   final port = TextEditingController(text: '80');
+  final agentHost = TextEditingController(text: '192.168.1.10:8765');
+  final agentToken = TextEditingController();
+  bool agentBusy = false;
+  String agentStatus = 'Агент не подключён';
+  Map<String, dynamic>? agentData;
+  String advancedStatus = 'Дополнительные проверки ещё не запускались';
   bool busy = false;
   bool scanning = false;
   int progress = 0;
@@ -22,7 +30,7 @@ class _NetworkTesterPageState extends State<NetworkTesterPage> {
   String status = 'Проверка ещё не запускалась';
   String summary = 'Запустите полную проверку, чтобы проверить сеть телефона, DNS и интернет.';
   String? subnet;
-  static const ports = [80, 443, 445, 3389, 9100];
+  static const ports = [80, 443, 445, 3389, 515, 631, 9100, 8765];
   static const historyKey = 'it_master_network_history_v1';
 
   @override
@@ -36,6 +44,8 @@ class _NetworkTesterPageState extends State<NetworkTesterPage> {
   void dispose() {
     host.dispose();
     port.dispose();
+    agentHost.dispose();
+    agentToken.dispose();
     super.dispose();
   }
 
@@ -187,6 +197,121 @@ class _NetworkTesterPageState extends State<NetworkTesterPage> {
       ' мс · разброс: ' + spread.toString() + ' мс · неудач: ' + failed.toString(),
       'Выполнено пять отдельных попыток установить TCP-соединение. Среднее показывает время установки соединения, разброс — разницу между самым быстрым и медленным ответом. Неудачные попытки отражены отдельно. Это прикладная TCP-проверка, а не ICMP ping и не измерение потери IP-пакетов. Большой разброс может указывать на нестабильный канал, загруженный сервер или фильтрацию.',
       Duration(milliseconds: samples.reduce((a, b) => a + b)));
+  }
+
+
+  Future<void> runIcmpPing() async {
+    if (busy || scanning) return;
+    final address = host.text.trim();
+    if (address.isEmpty) { message('Сначала укажите IP-адрес или имя узла.'); return; }
+    setState(() { busy = true; advancedStatus = 'Выполняется ICMP Ping…'; });
+    try {
+      final result = await Process.run('ping', ['-c', '5', '-W', '2', address]).timeout(const Duration(seconds: 15));
+      final output = (result.stdout.toString() + '\n' + result.stderr.toString()).trim();
+      final ok = result.exitCode == 0;
+      final check = _Check('ICMP Ping: ' + address, ok, output.isEmpty ? 'Код завершения: ' + result.exitCode.toString() : output,
+        'Системная команда ping использует ICMP Echo Request/Reply. Если узел блокирует ICMP, отсутствие ответа не доказывает, что устройство выключено.', Duration.zero);
+      if (!mounted) return;
+      setState(() { checks.insert(0, check); advancedStatus = ok ? 'ICMP Ping: ответы получены' : 'ICMP Ping: ответов нет или команда недоступна'; busy = false; });
+      await saveHistory(advancedStatus);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { advancedStatus = 'ICMP Ping не выполнен: ' + e.toString(); busy = false; });
+      message('Не удалось запустить системный ping. Проверьте доступность команды в Android.');
+    }
+  }
+
+  Future<void> runTraceroute() async {
+    if (busy || scanning) return;
+    final address = host.text.trim();
+    if (address.isEmpty) { message('Укажите адрес назначения.'); return; }
+    setState(() { busy = true; advancedStatus = 'Строим маршрут до ' + address + '…'; });
+    try {
+      final result = await Process.run('traceroute', ['-m', '12', '-w', '1', address]).timeout(const Duration(seconds: 25));
+      final output = (result.stdout.toString() + '\n' + result.stderr.toString()).trim();
+      final ok = result.exitCode == 0 && output.isNotEmpty;
+      final check = _Check('Маршрут Traceroute: ' + address, ok,
+        output.isEmpty ? 'Код завершения: ' + result.exitCode.toString() : output,
+        'Traceroute показывает промежуточные маршрутизаторы. Звёздочки или пропущенные узлы часто означают фильтрацию или ограничение ответов, а не обязательно обрыв маршрута.', Duration.zero);
+      if (!mounted) return;
+      setState(() { checks.insert(0, check); advancedStatus = ok ? 'Маршрут получен' : 'Маршрут не удалось полностью определить'; busy = false; });
+      await saveHistory(advancedStatus);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { advancedStatus = 'Traceroute не выполнен: ' + e.toString(); busy = false; });
+      message('Traceroute недоступен или не завершился по тайм-ауту.');
+    }
+  }
+
+  Future<void> runSpeedTest() async {
+    if (busy || scanning) return;
+    setState(() { busy = true; advancedStatus = 'Измеряем скорость загрузки…'; });
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
+    try {
+      const bytes = 8000000;
+      final downWatch = Stopwatch()..start();
+      final request = await client.getUrl(Uri.parse('https://speed.cloudflare.com/__down?bytes=' + bytes.toString()));
+      final response = await request.close().timeout(const Duration(seconds: 15));
+      if (response.statusCode != 200) throw HttpException('HTTP ' + response.statusCode.toString());
+      var received = 0;
+      await for (final chunk in response.timeout(const Duration(seconds: 15))) { received += chunk.length; }
+      downWatch.stop();
+      if (received == 0 || downWatch.elapsedMilliseconds == 0) throw const HttpException('Пустой ответ сервера');
+      final downMbps = received * 8 / downWatch.elapsedMilliseconds / 1000;
+      if (mounted) setState(() => advancedStatus = 'Загрузка: ' + downMbps.toStringAsFixed(2) + ' Мбит/с. Проверяем отдачу…');
+      const uploadBytes = 2000000;
+      final data = Uint8List(uploadBytes);
+      final uploadWatch = Stopwatch()..start();
+      final uploadRequest = await client.postUrl(Uri.parse('https://speed.cloudflare.com/__up'));
+      uploadRequest.headers.contentType = ContentType.binary;
+      uploadRequest.contentLength = data.length;
+      uploadRequest.add(data);
+      final uploadResponse = await uploadRequest.close().timeout(const Duration(seconds: 20));
+      await uploadResponse.drain<void>();
+      uploadWatch.stop();
+      if (uploadResponse.statusCode < 200 || uploadResponse.statusCode >= 300) throw HttpException('HTTP ' + uploadResponse.statusCode.toString());
+      final upMbps = uploadBytes * 8 / uploadWatch.elapsedMilliseconds / 1000;
+      final summary = 'Загрузка: ' + downMbps.toStringAsFixed(2) + ' Мбит/с · отдача: ' + upMbps.toStringAsFixed(2) + ' Мбит/с';
+      final check = _Check('Скорость интернет-соединения', true, summary,
+        'Тест Cloudflare передал около 8 МБ для загрузки и 2 МБ для отдачи. Результат зависит от маршрута, нагрузки сервера, VPN и фонового трафика. Это ориентировочная оценка, а не гарантия скорости тарифа.',
+        downWatch.elapsed + uploadWatch.elapsed);
+      if (!mounted) return;
+      setState(() { checks.insert(0, check); advancedStatus = summary; busy = false; });
+      await saveHistory(summary);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { advancedStatus = 'Тест скорости не выполнен: ' + e.toString(); busy = false; });
+      message('Не удалось измерить скорость. Проверьте доступ к тестовому серверу.');
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  Future<void> queryAgent() async {
+    if (agentBusy) return;
+    final raw = agentHost.text.trim();
+    final uri = Uri.tryParse(raw.contains('://') ? raw : 'https://' + raw);
+    if (uri == null || uri.host.isEmpty) { message('Введите адрес Windows-агента.'); return; }
+    final token = agentToken.text.trim();
+    if (token.isEmpty) { message('Введите ключ доступа агента.'); return; }
+    setState(() { agentBusy = true; agentStatus = 'Подключаемся к Windows-агенту…'; agentData = null; });
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 6);
+    try {
+      final request = await client.getUrl(uri.replace(path: '/v1/diagnostics', query: null, fragment: null)).timeout(const Duration(seconds: 7));
+      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer ' + token);
+      final response = await request.close().timeout(const Duration(seconds: 10));
+      final body = await response.transform(utf8.decoder).join();
+      if (response.statusCode != 200) throw HttpException('HTTP ' + response.statusCode.toString() + ': ' + body);
+      final decoded = jsonDecode(body);
+      if (decoded is! Map<String, dynamic>) throw const FormatException('Неверный формат ответа агента');
+      if (!mounted) return;
+      setState(() { agentData = decoded; agentStatus = 'Windows-агент подключён'; agentBusy = false; });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { agentStatus = 'Ошибка подключения: ' + e.toString(); agentBusy = false; });
+    } finally {
+      client.close(force: true);
+    }
   }
 
   Future<void> checkTarget() async {
@@ -397,12 +522,51 @@ class _NetworkTesterPageState extends State<NetworkTesterPage> {
           Text('445 — общий доступ к файлам Windows (SMB); 3389 — удалённый рабочий стол; 9100 — распространённая служба сетевой печати. Закрытый порт не означает, что ПК выключен.',
             style: theme.textTheme.bodySmall),
         ]))),
+
+        const SizedBox(height: 16),
+        section('Расширенные проверки', 'ICMP Ping, маршрут и скорость интернета'),
+        Card(elevation: 0, child: Padding(padding: const EdgeInsets.all(14), child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(advancedStatus),
+            const SizedBox(height: 10),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              OutlinedButton.icon(onPressed: busy || scanning ? null : runIcmpPing, icon: const Icon(Icons.network_ping), label: const Text('ICMP Ping')),
+              OutlinedButton.icon(onPressed: busy || scanning ? null : runTraceroute, icon: const Icon(Icons.route), label: const Text('Traceroute')),
+              FilledButton.tonalIcon(onPressed: busy || scanning ? null : runSpeedTest, icon: const Icon(Icons.speed), label: const Text('Тест скорости')),
+            ]),
+            const SizedBox(height: 6),
+            Text('Тест скорости передаёт около 10 МБ на сервер Cloudflare. Учитывайте мобильный трафик. Ping и Traceroute зависят от наличия системных утилит Android и сетевых ограничений.',
+              style: theme.textTheme.bodySmall),
+          ],
+        ))),
+        const SizedBox(height: 16),
+        section('Компьютерный агент Windows', 'Получение диагностики с рабочего компьютера'),
+        Card(elevation: 0, child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [
+          TextField(controller: agentHost, decoration: const InputDecoration(labelText: 'Адрес Windows-агента', hintText: '192.168.1.10:8765', prefixIcon: Icon(Icons.computer), border: OutlineInputBorder())),
+          const SizedBox(height: 10),
+          TextField(controller: agentToken, obscureText: true, decoration: const InputDecoration(labelText: 'Ключ доступа', prefixIcon: Icon(Icons.key), border: OutlineInputBorder())),
+          const SizedBox(height: 10),
+          SizedBox(width: double.infinity, child: FilledButton.tonalIcon(
+            onPressed: agentBusy ? null : queryAgent,
+            icon: agentBusy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.link),
+            label: Text(agentBusy ? 'Подключение…' : 'Получить диагностику ПК'))),
+          const SizedBox(height: 8),
+          Align(alignment: Alignment.centerLeft, child: Text(agentStatus, style: const TextStyle(fontWeight: FontWeight.w600))),
+          if (agentData != null) ...[
+            const Divider(),
+            for (final entry in agentData!.entries)
+              if (entry.key != 'ok') ListTile(dense: true, contentPadding: EdgeInsets.zero,
+                title: Text(entry.key), subtitle: SelectableText(entry.value is String ? entry.value as String : const JsonEncoder.withIndent('  ').convert(entry.value))),
+          ],
+          Text('Агент должен быть установлен на ПК и настроен с TLS-сертификатом и ключом доступа. Не отключайте проверку сертификатов и не передавайте ключ через публичные сети.',
+            style: theme.textTheme.bodySmall),
+        ]))),
         const SizedBox(height: 16),
         section('Поиск устройств в локальной сети', 'Ограниченный поиск по распространённым службам'),
         Card(elevation: 0, child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(subnet ?? 'Подсеть будет определена по IPv4-адресу телефона.'),
           const SizedBox(height: 6),
-          const Text('Проверяются адреса предполагаемой сети /24 и TCP-порты 80, 443, 445, 3389 и 9100. Устройства с другими службами могут не отображаться.'),
+          const Text('Проверяются адреса предполагаемой сети /24 и TCP-порты 80, 443, 445, 3389, 515, 631, 9100 и 8765. 515/631/9100 — распространённые службы печати; 8765 — порт IT-Мастер Windows-агента. Устройства с другими службами могут не отображаться.'),
           if (scanning) ...[
             const SizedBox(height: 12),
             LinearProgressIndicator(value: progress / 254),
