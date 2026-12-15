@@ -553,7 +553,7 @@ class MorePage extends StatelessWidget {
         _tile(context, icon: Icons.inventory_2_outlined, title: 'Расходные материалы',
           subtitle: 'Остатки, поступление, выдача и история', page: const ConsumablesPage()),
         _tile(context, icon: Icons.network_check_rounded, title: 'Проверка сети',
-          subtitle: 'DNS, TCP-порты и локальные IP-адреса', page: const NetworkToolsPage()),
+          subtitle: 'Диагностика, поиск устройств, серверы и отчёты', page: const NetworkToolsPage()),
         _tile(context, icon: Icons.bar_chart_rounded, title: 'Отчёты',
           subtitle: 'Статистика и экспорт в Excel, PDF и CSV', page: const ReportsPage()),
         _tile(context, icon: Icons.backup_outlined, title: 'Резервная копия',
