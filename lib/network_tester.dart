@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:network_info_plus/network_info_plus.dart';
 
 class NetworkTesterPage extends StatefulWidget {
   const NetworkTesterPage({super.key});
@@ -30,6 +31,10 @@ class _NetworkTesterPageState extends State<NetworkTesterPage> {
   String status = 'Проверка ещё не запускалась';
   String summary = 'Запустите полную проверку, чтобы проверить сеть телефона, DNS и интернет.';
   String? subnet;
+  String wifiGateway = 'Не определён';
+  String wifiMask = 'Не определена';
+  String wifiDns1 = 'Не определён';
+  String wifiDns2 = 'Не определён';
   static const ports = [80, 443, 445, 3389, 515, 631, 9100, 8765];
   static const historyKey = 'it_master_network_history_v1';
 
@@ -37,6 +42,7 @@ class _NetworkTesterPageState extends State<NetworkTesterPage> {
   void initState() {
     super.initState();
     loadInterfaces();
+    loadWifiDetails();
     loadHistory();
   }
 
@@ -47,6 +53,31 @@ class _NetworkTesterPageState extends State<NetworkTesterPage> {
     agentHost.dispose();
     agentToken.dispose();
     super.dispose();
+  }
+
+
+  Future<void> loadWifiDetails() async {
+    try {
+      final info = NetworkInfo();
+      final values = await Future.wait([
+        info.getWifiGatewayIP(), info.getWifiSubmask(), info.getWifiDNS1(), info.getWifiDNS2(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        wifiGateway = values[0] ?? 'Недоступен в Android';
+        wifiMask = values[1] ?? 'Недоступна в Android';
+        wifiDns1 = values[2] ?? 'Недоступен в Android';
+        wifiDns2 = values[3] ?? 'Не задан';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        wifiGateway = 'Ошибка чтения';
+        wifiMask = 'Ошибка чтения';
+        wifiDns1 = 'Ошибка чтения';
+        wifiDns2 = 'Ошибка чтения';
+      });
+    }
   }
 
   Future<void> loadHistory() async {
@@ -497,8 +528,12 @@ class _NetworkTesterPageState extends State<NetworkTesterPage> {
           else ...interfaces.map((i) => ListTile(dense: true, contentPadding: EdgeInsets.zero,
             leading: Icon(i.ipv4 ? Icons.lan_outlined : Icons.language),
             title: SelectableText(i.address), subtitle: Text(i.name + (i.ipv4 ? ' · IPv4' : ' · IPv6')))),
-          Text('Android может не предоставлять обычному приложению MAC-адрес, имя Wi-Fi и пароль. Приложение не подставляет вымышленные значения.',
-            style: theme.textTheme.bodySmall),
+          const Divider(),
+          ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: const Icon(Icons.router_outlined), title: const Text('Шлюз по умолчанию'), subtitle: SelectableText(wifiGateway)),
+          ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: const Icon(Icons.settings_ethernet), title: const Text('Маска подсети'), subtitle: SelectableText(wifiMask)),
+          ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: const Icon(Icons.dns_outlined), title: const Text('DNS 1'), subtitle: SelectableText(wifiDns1)),
+          ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: const Icon(Icons.dns_outlined), title: const Text('DNS 2'), subtitle: SelectableText(wifiDns2)),
+          Text('Android может скрывать отдельные параметры сети в зависимости от версии ОС и производителя. Пароль Wi-Fi приложение не читает.', style: theme.textTheme.bodySmall),
         ]))),
         const SizedBox(height: 16),
         section('Проверка компьютера или сервера', 'Проверка IP/имени и выбранного TCP-порта'),
@@ -582,7 +617,7 @@ class _NetworkTesterPageState extends State<NetworkTesterPage> {
         ]))),
         ...devices.map((d) => Card(elevation: 0, child: ListTile(
           leading: const Icon(Icons.devices_other), title: SelectableText(d.ip),
-          subtitle: Text('Ответившие порты: ' + d.ports.join(', ')),
+          subtitle: Text((d.ports.any((p) => p == 515 || p == 631 || p == 9100) ? 'Сетевой принтер (предположительно) · ' : '') + (d.ports.contains(8765) ? 'IT-Мастер агент · ' : '') + 'Порты: ' + d.ports.join(', ')),
           trailing: IconButton(icon: const Icon(Icons.arrow_forward), tooltip: 'Проверить устройство',
             onPressed: () => setState(() { host.text = d.ip; port.text = d.ports.first.toString(); })),
         ))),
